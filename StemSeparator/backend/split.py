@@ -26,6 +26,12 @@ import atexit
 import sys
 from pathlib import Path
 
+# The portable (embeddable) Python does NOT put this script's folder
+# on sys.path (its ._pth file fully controls sys.path), so add it
+# explicitly - otherwise "import app" fails under the portable
+# runtime even though it works under a regular Python install.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 import app as core
 
 # AviUtl Lua ランチャ (StemSeparator.obj.lua) が二重起動防止のために
