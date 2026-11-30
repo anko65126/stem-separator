@@ -213,7 +213,11 @@ function Install-Demucs {
             throw "pip install torch exited with code $LASTEXITCODE."
         }
         Log 'Installing Demucs ...'
-        & $PythonExe -m pip install --no-warn-script-location demucs
+        # numpy is named explicitly: demucs imports it at runtime
+        # (demucs.transformer) but its pip metadata does not pull it
+        # in, which otherwise surfaces as ModuleNotFoundError only
+        # when the first separation runs.
+        & $PythonExe -m pip install --no-warn-script-location demucs numpy
         if ($LASTEXITCODE -ne 0) {
             throw "pip install demucs exited with code $LASTEXITCODE."
         }
@@ -301,7 +305,7 @@ try {
     Install-Ffmpeg
 
     Log 'Verifying the installed runtime ...'
-    & $PythonExe -c "import demucs, torch"
+    & $PythonExe -c "import demucs.api, torch, numpy"
     if ($LASTEXITCODE -ne 0) {
         throw 'Verification failed: the portable Python cannot import demucs/torch.'
     }
