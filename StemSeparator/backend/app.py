@@ -78,13 +78,15 @@ SAMPLE_RATES = (48000, 44100)
 DEFAULT_SAMPLE_RATE = 48000
 
 MISSING_DEMUCS_MSG = (
-    "demucs が見つかりません。コマンドプロンプトで "
-    "`pip install demucs` を実行してください（詳しくは README.md）。"
+    "demucs が見つかりません。StemSeparator フォルダの `setup.bat` を"
+    "実行すると自動でセットアップされます（手動で入れる場合は "
+    "`pip install demucs`。詳しくは README.md）。"
 )
 MISSING_FFMPEG_MSG = (
     "ffmpeg が見つかりません。WAV 変換に必要です。"
-    "Windows なら `winget install Gyan.FFmpeg` を実行してください"
-    "（詳しくは README.md）。"
+    "StemSeparator フォルダの `setup.bat` を実行すると自動で"
+    "セットアップされます（手動で入れる場合は "
+    "`winget install Gyan.FFmpeg`。詳しくは README.md）。"
 )
 
 
@@ -102,12 +104,24 @@ def find_demucs():
     return None
 
 
+def _bundled_tool(name):
+    """ffmpeg/ffprobe bundled by the auto setup (backend/runtime/ffmpeg).
+
+    The portable runtime is preferred so the tool works entirely
+    from its folder - including when split.py is launched from
+    AviUtl, whose PATH knows nothing about the runtime folder.
+    """
+    candidate = (Path(__file__).resolve().parent
+                 / "runtime" / "ffmpeg" / (name + ".exe"))
+    return str(candidate) if candidate.is_file() else None
+
+
 def find_ffmpeg():
-    return shutil.which("ffmpeg")
+    return _bundled_tool("ffmpeg") or shutil.which("ffmpeg")
 
 
 def find_ffprobe():
-    return shutil.which("ffprobe")
+    return _bundled_tool("ffprobe") or shutil.which("ffprobe")
 
 
 def cuda_available():

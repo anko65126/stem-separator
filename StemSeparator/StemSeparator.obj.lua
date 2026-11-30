@@ -20,9 +20,17 @@
 --
 -- Folder layout assumed by this script:
 --   script/StemSeparator/StemSeparator.obj.lua   (this file)
+--   script/StemSeparator/setup.bat               (first-run auto setup)
 --   script/StemSeparator/backend/split.py
 --   script/StemSeparator/backend/app.py
 --   script/StemSeparator/backend/settings.json
+--   script/StemSeparator/backend/runtime/        (created by setup)
+--
+-- First run: if no usable Python runtime is found, this script
+-- launches setup.bat instead of failing. The setup downloads a
+-- portable Python + Demucs + ffmpeg INTO backend/runtime/ (no
+-- system installs, no admin rights). After it finishes, tick
+-- "Run separation now" again and separation starts normally.
 --
 -- Parameters (AviUtl script format):
 --file@input_mp3: Input MP3 file
@@ -47,6 +55,8 @@ local backend_dir = script_dir .. "\\backend"
 local split_py    = backend_dir .. "\\split.py"
 local settings    = backend_dir .. "\\settings.json"
 local lock_file   = backend_dir .. "\\stemseparator_running.lock"
+local portable_py = backend_dir .. "\\runtime\\python\\python.exe"
+local setup_bat   = script_dir .. "\\setup.bat"
 
 -- Double-run guard: the script body is evaluated repeatedly by
 -- AviUtl while the object exists. A lock file makes os.execute
@@ -67,20 +77,47 @@ if run_exec == 1 then
         obj.setfont("MS UI Gothic", 24, 0)
         obj.load("text", "StemSeparator: separation already running")
     else
-        -- Create the lock, then launch split.py in the background
-        -- (Windows "start /b") so AviUtl does not freeze while
-        -- Demucs works. split.py performs: separation -> track
-        -- MP3s per settings/preset -> .exo generation.
+        -- Decide how split.py will run, in order of preference:
+        --   1. The portable runtime inside this folder (created by
+        --      the first-run auto setup) - the normal case.
+        --   2. A system Python that already has Demucs installed
+        --      (manual / advanced install). find_spec only locates
+        --      the package, so this check is fast.
+        --   3. Neither exists -> launch setup.bat (its own console
+        --      window) instead of failing, and let the user tick
+        --      "Run separation now" again once setup has finished.
+        local py = nil
+        if file_exists(portable_py) then
+            py = portable_py
+        elseif os.execute('python -c "import importlib.util,sys; sys.exit(0 if importlib.util.find_spec(\'demucs\') else 1)" >nul 2>&1') == 0 then
+            py = "python"
+        end
+
+        -- Create the lock first, so this fires at most once.
+        -- split.py removes the lock when it exits, and
+        -- setup-runtime.ps1 removes it when a setup run ends;
+        -- a stale lock is deleted by hand (see the operation memo).
         local lf = io.open(lock_file, "w")
         if lf then lf:write("running\n") lf:close() end
 
-        local cmd = 'start "" /b python "' .. split_py .. '" "'
-            .. input_mp3 .. '" --settings "' .. settings
-            .. '" --preset ' .. tostring(preset)
-        os.execute(cmd)
+        if py == nil then
+            os.execute('start "" "' .. setup_bat .. '"')
 
-        obj.setfont("MS UI Gothic", 24, 0)
-        obj.load("text", "StemSeparator: started. When finished, drag the .exo onto the timeline.")
+            obj.setfont("MS UI Gothic", 24, 0)
+            obj.load("text", "StemSeparator: first-run setup started. When it finishes, tick Run again.")
+        else
+            -- Launch split.py in the background (Windows "start /b")
+            -- so AviUtl does not freeze while Demucs works.
+            -- split.py performs: separation -> track MP3s per
+            -- settings/preset -> .exo generation.
+            local cmd = 'start "" /b "' .. py .. '" "' .. split_py .. '" "'
+                .. input_mp3 .. '" --settings "' .. settings
+                .. '" --preset ' .. tostring(preset)
+            os.execute(cmd)
+
+            obj.setfont("MS UI Gothic", 24, 0)
+            obj.load("text", "StemSeparator: started. When finished, drag the .exo onto the timeline.")
+        end
     end
 else
     obj.setfont("MS UI Gothic", 24, 0)

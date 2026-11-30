@@ -9,6 +9,13 @@ inbox/*
 !inbox/.gitkeep
 downloads/
 
+# Portable runtime downloaded by the first-run auto setup
+# (backend/runtime/ - several hundred MB, per-machine, never commit)
+runtime/
+
+# Launcher lock file
+stemseparator_running.lock
+
 # Local secrets / per-machine files
 password.txt
 .env

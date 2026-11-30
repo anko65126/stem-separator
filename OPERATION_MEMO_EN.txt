@@ -20,16 +20,44 @@ it by putting it into AviUtl's script folder.
 4. Restart AviUtl. If "StemSeparator" appears in the custom-object
    list, installation is complete.
 
-Note: dropping the folder in is not enough to separate audio. On
-first use, the one-time prerequisites below (ffmpeg and
-Python + Demucs) are also needed. The separation model downloads
-automatically on the first run.
+Note: on first use, the one-time auto setup below runs once
+(an internet connection is required). The separation model
+downloads automatically on the first separation run.
 Note: the Lua script has NOT been verified on a real AviUtl
 installation yet (it follows the published AviUtl script
 parameter format).
 
 
-[Prerequisites - one time only, in this order]
+[First-time preparation - automatic setup (one time only)]
+
+You do NOT need to install Python, Demucs or ffmpeg yourself.
+The first time you run a separation (from AviUtl, or via
+backend\start-app.bat), if the runtime is not there yet, the
+auto setup starts instead. You can also start it yourself by
+double-clicking setup.bat in the StemSeparator folder.
+
+- It downloads a portable runtime into backend\runtime\
+  (portable Python + Demucs + PyTorch (CPU build) + ffmpeg).
+  No administrator rights; nothing is installed system-wide.
+- An internet connection is required for this one download.
+  It is several hundred MB in total and can take roughly
+  10-30 minutes depending on your connection (an estimate).
+- When it finishes, backend\runtime\SETUP_DONE.txt is created.
+  From then on the tool runs entirely from the folder, and it
+  keeps working even if you move the folder to another PC.
+- The Demucs model (~80 MB) downloads separately and
+  automatically on the first separation run. After that,
+  everything works offline.
+- If it fails, check your internet connection and run
+  setup.bat again; finished components are skipped.
+  Details: backend\runtime\setup.log.
+- The auto setup installs the CPU build of PyTorch. For GPU
+  speed, use the manual install below instead. (If both
+  exist, the portable runtime wins; delete backend\runtime\
+  to go back to the manual install.)
+
+
+[Advanced - manual install (alternative to the auto setup)]
 
 1. Install Python 3
    Download from https://www.python.org/ and install.
@@ -58,6 +86,8 @@ so the first separation takes extra time.
 1. Place a StemSeparator object on the timeline.
 2. In its dialog, choose the input MP3 and a preset, and tick
    "Run separation now".
+   Note: on the very first run, the auto setup window opens
+   instead of separating. When it finishes, tick it again.
 3. The separation itself is NOT done in Lua; the external program
    (backend\split.py) runs it in the background, so AviUtl does
    not freeze.
@@ -123,10 +153,11 @@ so the first separation takes extra time.
 
 [Troubleshooting]
 
-- "demucs not found"
-  -> Run: pip install demucs, then restart the tool.
-- "ffmpeg not found"
-  -> Run: winget install Gyan.FFmpeg, then reopen.
+- "demucs not found" / "ffmpeg not found"
+  -> Run setup.bat in the StemSeparator folder (auto setup).
+     If you use a manual install instead, run
+     "pip install demucs" / "winget install Gyan.FFmpeg"
+     respectively, then restart the tool.
 - Too slow
   -> Check the GPU check command prints True. If False,
      reinstall the GPU build of torch.

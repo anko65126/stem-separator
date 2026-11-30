@@ -66,13 +66,16 @@ STEM_LABELS = {
 }
 
 MISSING_DEMUCS_MSG = (
-    "demucs が見つかりません。コマンドプロンプトで "
-    "`pip install demucs` を実行してから、サーバーを再起動してください。"
-    "（PyTorch も一緒に入ります。詳しくは README.md）"
+    "demucs が見つかりません。StemSeparator フォルダの `setup.bat` を"
+    "実行すると自動でセットアップされます。手動で入れた場合は "
+    "`pip install demucs` を実行してから、サーバーを再起動してください"
+    "（詳しくは README.md）。"
 )
 MISSING_FFMPEG_MSG = (
     "ffmpeg が見つかりません。MP3変換とカラオケ・ミックスに必要です。"
-    "Windows なら `winget install Gyan.FFmpeg` を実行し、"
+    "StemSeparator フォルダの `setup.bat` を実行すると自動で"
+    "セットアップされます。手動で入れた場合は "
+    "`winget install Gyan.FFmpeg` を実行し、"
     "新しいコマンドプロンプトでサーバーを起動し直してください（詳しくは README.md）。"
 )
 
@@ -91,6 +94,11 @@ def find_demucs():
 
 
 def find_ffmpeg():
+    # Prefer the ffmpeg bundled by the auto setup (backend/runtime),
+    # so the browser version also works entirely from the folder.
+    bundled = BASE_DIR / "runtime" / "ffmpeg" / "ffmpeg.exe"
+    if bundled.is_file():
+        return str(bundled)
     return shutil.which("ffmpeg")
 
 

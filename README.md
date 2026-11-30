@@ -35,9 +35,43 @@ Installation is four steps.
 3. Put that folder, as-is, into **AviUtl's script folder** (the `script` folder next to `aviutl.exe`).
 4. Restart AviUtl. If "StemSeparator" appears in the custom-object list, installation is complete.
 
-### One-time prerequisites (important)
+### First run: automatic setup (nothing to install by hand)
 
-Dropping the folder in is not enough to separate audio. On first use, the PC also needs **ffmpeg** and **Python + Demucs** installed (the separation model downloads automatically on the first run). Run the commands in Command Prompt, in this order.
+You do **not** need to install Python, Demucs or ffmpeg yourself.
+The first time you run a separation — from AviUtl, or by double-clicking
+`backend/start-app.bat` — if the runtime is not there yet, the
+**auto setup** starts instead:
+
+- It downloads a **portable runtime into the folder itself**
+  (`backend/runtime/`): portable Python, Demucs + PyTorch (CPU build),
+  and ffmpeg. No administrator rights are needed, and nothing is
+  installed system-wide.
+- An internet connection is required for this one download: several
+  hundred MB in total. Expect roughly 10–30 minutes depending on your
+  connection (this is an estimate, not a promise).
+- When it finishes, `backend/runtime/SETUP_DONE.txt` is written, and
+  from then on the tool runs **entirely from the folder** — you can
+  move the whole folder (or your whole AviUtl folder) to another PC
+  and it keeps working.
+- The only other download is the Demucs model itself (~80 MB), which
+  downloads automatically on the first separation run. After that,
+  everything works offline.
+
+You can also start the setup yourself at any time by double-clicking
+**`setup.bat`** in the `StemSeparator` folder. Re-running it is safe:
+components that are already present are skipped. If it fails (for
+example the connection drops), fix the problem and run it again;
+details are in `backend/runtime/setup.log`.
+
+Note: the auto setup installs the **CPU build** of PyTorch, so
+separation works on any PC but is slow (see "How long it takes").
+For GPU speed, use the manual install below instead.
+
+### Alternative: manual install (advanced / GPU users)
+
+Instead of the auto setup, you can install the prerequisites yourself;
+the launchers then use your system Python. Run these in Command Prompt,
+in this order.
 
 1. Install **Python 3** from https://www.python.org/ — on the first installer screen, be sure to tick **"Add python.exe to PATH"**.
 2. Install **ffmpeg**:
@@ -63,6 +97,10 @@ Dropping the folder in is not enough to separate audio. On first use, the PC als
 
    `True` = GPU (fast). `False` = CPU (works, but slow). Without a GPU, `pip install demucs` alone is enough.
 
+If both a manual install and the portable runtime exist, the portable
+runtime wins. To go back to your manual install, delete
+`backend/runtime/`.
+
 > The Lua script has NOT been verified on a real AviUtl installation yet (it follows the published AviUtl script parameter format).
 
 ## Usage
@@ -70,6 +108,7 @@ Dropping the folder in is not enough to separate audio. On first use, the PC als
 ### From AviUtl (script)
 
 - Place a StemSeparator object on the timeline, choose the input MP3 and a preset in its dialog, and tick "Run separation now".
+- On the very first run, the auto setup window opens instead of separating (see "First run" above). When it finishes, tick "Run separation now" again.
 - The separation itself is NOT done in Lua; the external program (`backend/split.py`) does it, launched in the background so AviUtl does not freeze.
 - When it finishes, drag the generated `.exo` onto the timeline: vocals and accompaniment appear on separate layers, aligned. **Lua cannot add objects to the timeline directly, so this manual drag is required.**
 - If a previous run was interrupted and "already running" is shown forever, delete `backend/stemseparator_running.lock` by hand. (Normally `split.py` deletes the lock itself when it exits.)
@@ -130,6 +169,7 @@ Settings are saved to `backend/settings.json` (the canonical copy; the `settings
 - Use this **only with your own audio, or audio you have permission to use, for private use**. It is not a tool for distributing or publishing other people's music.
 - All processing happens on your own PC. Audio files are never sent to an external server (except the one-time model download).
 - The Demucs model itself is not included in this repository; it downloads automatically on first run.
+- The portable runtime is not included in the download either; the auto setup creates it in `backend/runtime/` on your PC (that folder is per-machine — on a new PC, just run `setup.bat` again).
 - Please do not host this tool on a public server for unspecified users. To share it with friends, keep it inside a closed network such as your home LAN or Tailscale.
 
 ## Files
@@ -139,6 +179,7 @@ stem-separator-github/        (this repository; unzip gives you StemSeparator/)
   README.md                   This file
   StemSeparator/
     StemSeparator.obj.lua     AviUtl script entry (launcher)
+    setup.bat                 First-run auto setup (double-click; also launched automatically)
     README.md                 Same as this file
     OPERATION_MEMO_EN.txt     Operation notes, English plain text (for Notepad)
     unyo-memo.txt               運用方法のテキスト版（メモ帳用・日本語）
@@ -148,7 +189,9 @@ stem-separator-github/        (this repository; unzip gives you StemSeparator/)
       split.py                Command-line version (no GUI); also launched by the Lua script
       server.py               Browser version
       settings.json           Split / track assignment settings (canonical)
-      requirements.txt        For pip (demucs)
+      requirements.txt        For pip (demucs) - manual install only
+      setup-runtime.ps1       Auto-setup script run by setup.bat
+      runtime/                Portable runtime created by the auto setup (not in the download)
       start-app.bat           Start the desktop app (double-click)
       start.bat               Start the browser version (double-click)
       build-exe.bat           Build an .exe (run on Windows; produces dist\StemSeparator.exe)
@@ -185,9 +228,23 @@ AviUtl用の配置ファイル（.exo）も一緒に出るので、タイムラ�
 3. そのフォルダを、**AviUtl の script フォルダ**（`aviutl.exe` と同じ階層にある `script` フォルダ）の中へそのまま入れます。
 4. AviUtlを再起動します。カスタムオブジェクトの一覧に「StemSeparator」が出てくれば導入完了です。
 
-### 初回だけ別途必要なもの（大事）
+### 初回だけ自動セットアップ（手動インストールは不要）
 
-フォルダを入れるだけでは分離は動きません。初回のみ、使うPCに **ffmpeg** と **Python + Demucs** のインストールが必要です（分離モデルは初回実行時に自動ダウンロードされます）。コマンドはコマンドプロンプトに入力します。
+**Python・Demucs・ffmpeg を自分で入れる必要はありません。**
+初めて分離を実行したとき（AviUtlから、または `backend/start-app.bat` のダブルクリックで）、ランタイムがまだ無ければ代わりに **自動セットアップ** が始まります。
+
+- **ポータブルなランタイムをフォルダの中へ**（`backend/runtime/`）ダウンロードします：ポータブル版Python、Demucs + PyTorch（CPU版）、ffmpeg。管理者権限は不要で、PC全体へのインストールは行いません。
+- この1回だけインターネット接続が必要です。ダウンロードは合計で数百MBあります。回線によりますが **10〜30分程度** を見込んでください（あくまで目安です）。
+- 終わると `backend/runtime/SETUP_DONE.txt` が作られ、それ以降は **フォルダの中だけで動作** します。フォルダ（AviUtlごと）を別のPCへ移してもそのまま使えます。
+- もう1つだけ、Demucsのモデル本体（約80MB）が初回の分離実行時に自動でダウンロードされます。それが終われば、以後はオフラインでも使えます。
+
+セットアップは `StemSeparator` フォルダの **`setup.bat`** をダブルクリックしても始められます。再実行しても安全で、済んだ分は飛ばされます。失敗した（回線が切れた等）場合は、原因を直してもう一度実行してください。詳細は `backend/runtime/setup.log` にあります。
+
+なお、自動セットアップで入るのは **CPU版のPyTorch** です。どのPCでも動きますが、GPU無しでは遅くなります（「所要時間の目安」参照）。GPUで速くしたい場合は、下の手動インストールを使ってください。
+
+### 代替：手動インストール（上級者・GPU向け）
+
+自動セットアップの代わりに、前提ソフトを自分で入れることもできます。その場合、ランチャはシステムのPythonを使います。コマンドプロンプトで、上から順に入力します。
 
 1. **Python 3** を https://www.python.org/ から入れます。
    インストール最初の画面で **「Add python.exe to PATH」** に必ずチェックを入れてください。
@@ -215,6 +272,8 @@ AviUtl用の配置ファイル（.exo）も一緒に出るので、タイムラ�
    `True` ならGPU使用（速い）、`False` ならCPU動作（動きますが遅くなります）。
    GPUが無い場合は `pip install demucs` だけで大丈夫です。
 
+手動インストールとポータブルランタイムの両方がある場合は、ポータブル側が優先されます。手動側に戻したい場合は `backend/runtime/` を削除してください。
+
 > Luaスクリプトは AviUtl 実機での動作検証が未実施です（公開仕様のパラメータコメント形式には準拠）。
 
 ## 使い方
@@ -222,6 +281,7 @@ AviUtl用の配置ファイル（.exo）も一緒に出るので、タイムラ�
 ### AviUtlから（スクリプト）
 
 - タイムラインで StemSeparator オブジェクトを置き、ダイアログで入力MP3とプリセットを選び、「分離を実行する」にチェックを入れます。
+- 一番最初の実行では、分離の代わりに自動セットアップの画面が開きます（上の「初回だけ自動セットアップ」参照）。終わったら、もう一度「分離を実行する」にチェックを入れてください。
 - 分離そのものはLuaではなく外部プログラム（`backend/split.py`）が行います。バックグラウンドで起動するので AviUtl は固まりません。
 - 完了後、生成された `.exo` をタイムラインへドラッグすると、ボーカルとそれ以外が別レイヤー・同じ位置に並びます。**Luaからはタイムラインへ直接オブジェクトを追加できないため、この手動ドラッグは必要です。**
 - 前回の実行が途中で止まって「already running（実行中）」と出続ける場合は、`backend/stemseparator_running.lock` を手で消してください（通常は `split.py` が終了時に自動で消します）。
@@ -282,6 +342,7 @@ AviUtl用の配置ファイル（.exo）も一緒に出るので、タイムラ�
 - **自分の音源、または利用の許可がある音源の、私的利用に限って**使ってください。他人の曲を配布・公開するためのツールではありません。
 - 処理は自分のパソコンの中だけで行います。曲のファイルが外部サーバーへ送られることはありません（初回のモデルダウンロードを除く）。
 - Demucsのモデル本体はこのリポジトリに含まれません。初回実行時に自動でダウンロードされます。
+- ポータブルランタイムもダウンロードには含まれません。自動セットアップが各PCの `backend/runtime/` に作ります（PCごとのフォルダなので、別のPCでは `setup.bat` を再実行してください）。
 - このツール自体を公開サーバーに設置して不特定多数に使わせる運用はしないでください。友達と使う場合は、自宅LANやTailscaleのような閉じた範囲でどうぞ。
 
 ## ファイル構成
@@ -291,6 +352,7 @@ stem-separator-github/        （このリポジトリ。解凍すると StemSep
   README.md                   このファイル（GitHubの説明欄）
   StemSeparator/
     StemSeparator.obj.lua     AviUtl用スクリプト入口（ランチャ）
+    setup.bat                 初回自動セットアップ（ダブルクリック。自動でも起動する）
     README.md                 このファイルと同じ内容
     unyo-memo.txt               運用方法のテキスト版（メモ帳用・日本語）
     OPERATION_MEMO_EN.txt     Operation notes (English, plain text for Notepad)
@@ -300,7 +362,9 @@ stem-separator-github/        （このリポジトリ。解凍すると StemSep
       split.py                コマンド版（GUIなし）。Luaからも起動される
       server.py               ブラウザ版本体
       settings.json           分け方の設定（正本）
-      requirements.txt        pip用（demucs）
+      requirements.txt        pip用（demucs、手動インストール時用）
+      setup-runtime.ps1       setup.bat から呼ばれる自動セットアップ本体
+      runtime/                自動セットアップが作るポータブルランタイム（配布には含まれない）
       start-app.bat           アプリ版の起動（ダブルクリック）
       start.bat               ブラウザ版の起動（ダブルクリック）
       build-exe.bat           exe化用（Windows上で実行、dist\StemSeparator.exe）
