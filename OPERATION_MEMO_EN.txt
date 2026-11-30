@@ -1,0 +1,168 @@
+﻿OPERATION MEMO - StemSeparator (Stem Separator)
+================================
+
+[What is this?]
+A tool that splits a song file (mp3, etc.) into two MP3s: vocals only,
+and everything else (the accompaniment). It also writes an AviUtl
+layout file (.exo). The split can be changed per instrument
+(vocals / drums / bass / other) in the settings.
+See README.md and guide\GUIDE.md for details.
+This folder (StemSeparator) is an AviUtl script package: you install
+it by putting it into AviUtl's script folder.
+
+
+[Installation - into AviUtl's script folder]
+
+1. On the GitHub page, click "Code -> Download ZIP" and download it.
+2. Unzip it. You get a single folder named "StemSeparator".
+3. Put that folder, as-is, into AviUtl's script folder (the "script"
+   folder next to aviutl.exe).
+4. Restart AviUtl. If "StemSeparator" appears in the custom-object
+   list, installation is complete.
+
+Note: dropping the folder in is not enough to separate audio. On
+first use, the one-time prerequisites below (ffmpeg and
+Python + Demucs) are also needed. The separation model downloads
+automatically on the first run.
+Note: the Lua script has NOT been verified on a real AviUtl
+installation yet (it follows the published AviUtl script
+parameter format).
+
+
+[Prerequisites - one time only, in this order]
+
+1. Install Python 3
+   Download from https://www.python.org/ and install.
+   On the first installer screen, be sure to tick
+   "Add python.exe to PATH".
+
+2. Install ffmpeg
+   In Command Prompt, run the line below, then reopen the prompt.
+     winget install Gyan.FFmpeg
+
+3. Install Demucs
+   With an NVIDIA GPU, install the GPU build of PyTorch first
+   for much faster separation.
+     pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu121
+     pip install demucs
+   GPU check (True = GPU is used, False = CPU, which is slow):
+     python -c "import torch; print(torch.cuda.is_available())"
+   Without a GPU, "pip install demucs" alone is enough.
+
+Note: on the first run, Demucs downloads its model automatically,
+so the first separation takes extra time.
+
+
+[Usage - from AviUtl]
+
+1. Place a StemSeparator object on the timeline.
+2. In its dialog, choose the input MP3 and a preset, and tick
+   "Run separation now".
+3. The separation itself is NOT done in Lua; the external program
+   (backend\split.py) runs it in the background, so AviUtl does
+   not freeze.
+4. When it finishes, drag the generated .exo onto the timeline:
+   vocals and accompaniment appear on separate layers, aligned.
+   Lua cannot add objects to the timeline directly, so this
+   manual drag is required.
+5. If a previous run was interrupted and it keeps saying
+   "already running", delete backend\stemseparator_running.lock
+   by hand (normally split.py deletes the lock itself on exit).
+
+
+[Usage - desktop app / browser version]
+
+1. Double-click backend\start-app.bat to start the desktop app.
+   (Browser version: backend\start.bat -> http://127.0.0.1:8766/ )
+2. Choose a song file (mp3 / wav / m4a / flac).
+3. Leave the mode on the default and press the start button.
+4. When it finishes, a "<song name>_stems" folder appears next to
+   the original file:
+     vocals.mp3          = vocals only
+     no_vocals.mp3       = everything else (accompaniment)
+     <song name>_stems.exo = AviUtl layout file
+     WAV versions are also included (use them if MP3 head
+     alignment matters).
+
+
+[Changing the split - settings]
+
+- Change it in the app's settings tab (track assignment).
+- Decide which output track each of Demucs' four stems
+  (vocals / drums / bass / other) goes into. Stems on the same
+  track are mixed into a single MP3.
+- Presets:
+    Vocals / rest (2-split) ... default
+    Per instrument (4-split)
+    Karaoke + vocals
+    Drums only / rest
+- Settings are saved to backend\settings.json (the canonical
+  copy; the settings.json next to the Lua script is a reference
+  copy). You may edit it directly in Notepad; afterwards press
+  "reload settings.json" in the app.
+- Command line also works:
+    python backend\split.py song.mp3 --preset four_split
+
+
+[Using the result in AviUtl]
+
+1. Open your project in AviUtl.
+2. Drag <song name>_stems.exo onto the timeline.
+3. Vocals and accompaniment appear on separate layers at the
+   same start position.
+4. Mute the original song object (otherwise it plays doubled).
+5. Adjust each layer's volume to taste.
+   If the head is slightly off, use the bundled WAV versions
+   for exact alignment.
+
+
+[How long it takes]
+  With GPU (e.g. RTX 4060): a few minutes per song
+  CPU only: tens of minutes or more per song
+
+
+[Troubleshooting]
+
+- "demucs not found"
+  -> Run: pip install demucs, then restart the tool.
+- "ffmpeg not found"
+  -> Run: winget install Gyan.FFmpeg, then reopen.
+- Too slow
+  -> Check the GPU check command prints True. If False,
+     reinstall the GPU build of torch.
+- Separation fails
+  -> Check the file is mp3 / wav / m4a / flac.
+     DRM-protected files cannot be processed.
+- Audio head is off in AviUtl
+  -> This is MP3 encoder delay. Use the WAV versions included.
+- "StemSeparator" does not appear in AviUtl's list
+  -> Check the folder is inside the "script" folder next to
+     aviutl.exe, then restart AviUtl.
+
+
+[Important notes]
+- Use only with your own audio, or audio you have permission
+  to use, for private use.
+- All processing happens on your own PC. Your audio is never
+  sent anywhere (except the one-time model download).
+- Do not host this tool on a public server for unspecified
+  users. Share it with friends only inside a closed network
+  such as a home LAN or Tailscale.
+
+
+[For the publisher - putting this on GitHub]
+
+To publish this folder as the GitHub repository
+anko65126/stem-separator, do the following on the publisher's PC
+(the environment that produced this memo had a gh CLI that was
+not logged in, so it was not published automatically).
+
+1. Log in to github.com as anko65126 and create a new, empty
+   repository named "stem-separator" (do not add a README etc.).
+2. In the repository root (the folder one level above the
+   StemSeparator folder), run:
+     git remote add origin https://github.com/anko65126/stem-separator.git
+     git branch -M main
+     git push -u origin main
+   (With the gh CLI, after logging in, this also works:
+     gh repo create anko65126/stem-separator --public --source=. --push )

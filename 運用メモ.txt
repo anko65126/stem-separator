@@ -1,0 +1,154 @@
+﻿運用メモ ― StemSeparator（ステム分離ツール）
+================================
+
+
+曲のファイル（mp3など）を、ボーカルだけのMP3と、それ以外（伴奏）だけの
+MP3に分けるツールです。AviUtl用の配置ファイル（.exo）も一緒に出ます。
+分け方は設定で楽器ごと（ボーカル／ドラム／ベース／その他）に変えられます。
+詳しい説明は README.md と guide\GUIDE.md を見てください。
+このフォルダ（StemSeparator）は、AviUtl の script フォルダに入れて使う
+スクリプトパッケージです。
+
+
+【導入 ― AviUtl の script フォルダへ】
+
+1. GitHubのページで「Code → Download ZIP」を押し、ZIPをダウンロードする。
+2. ZIPを解凍する。「StemSeparator」というフォルダが1つ出てくる。
+3. そのフォルダを、AviUtl の script フォルダ（aviutl.exe と同じ階層にある
+   script フォルダ）の中へそのまま入れる。
+4. AviUtlを再起動する。カスタムオブジェクトの一覧に「StemSeparator」が
+   出てくれば導入完了。
+
+※ フォルダを入れるだけでは分離は動きません。初回のみ、下の
+   【最初の準備】（ffmpeg と Python + Demucs）も必要です。
+   分離モデルは初回実行時に自動でダウンロードされます。
+※ Luaスクリプトは AviUtl 実機での動作検証が未実施です
+   （公開仕様のパラメータコメント形式には準拠）。
+
+
+【最初の準備（1回だけ、上から順に）】
+
+1. Python 3 を入れる
+https://www.python.org/ からダウンロードしてインストール。
+最初の画面で「Add python.exe to PATH」に必ずチェックを入れる。
+
+2. ffmpeg を入れる
+コマンドプロンプトで次を入力し、終わったら開き直す。
+winget install Gyan.FFmpeg
+
+3. Demucs を入れる
+NVIDIA製GPUがある場合は、先にGPU版PyTorchを入れると速い。
+pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu121
+pip install demucs
+GPU確認（True ならGPU使用、False ならCPU動作で遅い）：
+python -c "import torch; print(torch.cuda.is_available())"
+GPUが無い場合は pip install demucs だけでよい。
+
+※ 初回実行時は Demucs のモデルが自動でダウンロードされるため、
+初回だけ余分に時間がかかる。
+
+
+【使い方 ― AviUtlから】
+
+1. タイムラインで StemSeparator オブジェクトを置く。
+2. ダイアログで入力MP3とプリセットを選び、「分離を実行する」に
+   チェックを入れる。
+3. 分離そのものはLuaではなく外部プログラム（backend\split.py）が
+   バックグラウンドで行うので、AviUtlは固まらない。
+4. 完了後、生成された .exo をタイムラインへドラッグすると、
+   ボーカルとそれ以外が別レイヤー・同じ位置に並ぶ。
+   ※ Luaからはタイムラインへ直接オブジェクトを追加できないため、
+   この手動ドラッグは必要です。
+5. 前回の実行が途中で止まって「実行中」と出続ける場合は、
+   backend\stemseparator_running.lock を手で消す
+   （通常は split.py が終了時に自動で消す）。
+
+
+【使い方 ― アプリ版／ブラウザ版】
+
+1. backend\start-app.bat をダブルクリックしてアプリを起動する。
+（ブラウザ版は backend\start.bat → http://127.0.0.1:8766/ ）
+2. 曲のファイル（mp3 / wav / m4a / flac）を選ぶ。
+3. モードは既定のまま「分離を開始」を押す。
+4. 完了すると、元の曲の隣に ＜曲名＞_stems フォルダができる。
+vocals.mp3 ＝ ボーカルだけ
+no_vocals.mp3 ＝ それ以外（伴奏）だけ
+＜曲名＞_stems.exo ＝ AviUtl配置ファイル
+WAV版も一緒に出る（MP3の頭ズレが気になる場合用）。
+
+
+【分け方を変える ― 設定】
+
+・アプリの「設定（トラック振り分け）」タブで変更する。
+・Demucsの4パート（ボーカル／ドラム／ベース／その他）を、
+どの出力トラックに入れるか決める。同じトラック＝混ざって1つのMP3。
+・プリセット：
+ボーカル/それ以外（2分割）…デフォルト
+楽器ごと（4分割）
+カラオケ+ボーカル
+ドラムだけ/残り
+・設定は backend\settings.json に保存される（正本。StemSeparator直下の
+settings.json は参照用コピー）。メモ帳で直接編集してもよい。
+編集したらアプリで「settings.jsonを読み直す」を押す。
+・コマンド実行もできる：
+python backend\split.py 曲.mp3 --preset four_split
+
+
+【AviUtlでの使い方（結果の配置）】
+
+1. AviUtlで編集中のプロジェクトを開く。
+2. ＜曲名＞_stems.exo をタイムラインへドラッグする。
+3. ボーカルと伴奏が別レイヤー・同じ開始位置に並ぶ。
+4. 元の曲はミュートする（二重に鳴るため）。
+5. レイヤーごとに音量を調整して使う。
+頭がわずかにずれる場合は、同梱のWAV版を使うと正確に合う。
+
+
+【所要時間の目安】
+
+GPUあり（RTX 4060など）：1曲 数分程度
+CPUのみ：1曲 数十分〜それ以上
+
+
+【困ったとき】
+
+・「demucs が見つかりません」
+→ pip install demucs を実行し、ツールを再起動する。
+・「ffmpeg が見つかりません」
+→ winget install Gyan.FFmpeg を実行し、開き直す。
+・遅すぎる
+→ GPU確認コマンドが True か見る。False ならGPU版torchを入れ直す。
+・分離に失敗する
+→ 形式が mp3 / wav / m4a / flac か確認。DRM付きは処理できない。
+・AviUtlで音の頭がずれる
+→ MP3特有のエンコーダ遅延。一緒に出るWAV版を使う。
+・AviUtlの一覧に StemSeparator が出ない
+→ フォルダの置き場所が aviutl.exe と同じ階層の script フォルダか確認し、
+AviUtlを再起動する。
+
+
+【注意事項】
+
+・自分の音源、または許可がある音源の、私的利用に限って使うこと。
+・処理は自分のPCの中だけ。曲が外部に送られることはない
+（初回のモデルダウンロードを除く）。
+・公開サーバーに置いて不特定多数に使わせないこと。
+友達とは自宅LANやTailscaleなど閉じた範囲で。
+
+
+【公開する人向け ― GitHubへの出し方】
+
+このフォルダを GitHub リポジトリ anko65126/stem-separator として
+公開する場合は、公開する人のPCで次を行う（このメモを作った環境の
+gh CLI は未ログインだったため、自動では公開していない）。
+
+1. github.com で anko65126 にログインし、空のリポジトリ
+「stem-separator」を新規作成する（README等は作らない）。
+2. リポジトリのルート（StemSeparator フォルダの1つ上のフォルダ）で
+次を実行する。
+git remote add origin https://github.com/anko65126/stem-separator.git
+git branch -M main
+git push -u origin main
+（gh CLI を使う場合は、ログイン後に
+gh repo create anko65126/stem-separator --public --source=. --push
+でもよい。）

@@ -1,0 +1,5 @@
+# server.py itself uses only the Python standard library.
+# Demucs (which pulls in PyTorch) does the actual separation.
+# For an NVIDIA GPU, install a CUDA build of torch FIRST - see README.md.
+demucs>=4.0
+# ffmpeg is NOT a pip package. Install it separately - see README.md.

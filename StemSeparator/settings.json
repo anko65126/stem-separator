@@ -1,0 +1,1 @@
+{"fps":30,"include_wav":true,"preset":"two_split","tracks":[{"label":"ボーカル","name":"vocals","stems":["vocals"]},{"label":"それ以外","name":"no_vocals","stems":["drums","bass","other"]}],"version":1}

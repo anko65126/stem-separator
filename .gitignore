@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Working folders (results and dropped-in audio are not distributed)
+jobs/*
+!jobs/.gitkeep
+inbox/*
+!inbox/.gitkeep
+downloads/
+
+# Local secrets / per-machine files
+password.txt
+.env
+
+# Build output
+dist/
+build/
+*.spec
+
+# Separated output
+*_stems/
+*_stems.exo
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
