@@ -5,7 +5,11 @@
 # tool afterwards runs entirely from the folder:
 #
 #   runtime\python\   Portable Python 3.12.8 (embeddable package)
-#                     + pip + Demucs + CPU PyTorch, all inside it
+#                     + pip + Demucs + PyTorch, all inside it.
+#                     Which PyTorch build (CPU or GPU/CUDA) is
+#                     installed follows the package variant in
+#                     backend\VARIANT.txt ("cpu" or "gpu");
+#                     override with: setup-runtime.ps1 -TorchFlavor gpu
 #   runtime\ffmpeg\   ffmpeg.exe / ffprobe.exe (static build)
 #   runtime\SETUP_DONE.txt   written ONLY when every step succeeded
 #   runtime\setup.log        log of the last setup run
@@ -18,12 +22,20 @@
 # - Requires an internet connection (first run only).
 #   Rough download size: Python ~11 MB, ffmpeg ~115 MB,
 #   PyTorch (CPU) + Demucs and their dependencies ~300-400 MB.
+#   The GPU package installs the CUDA build of PyTorch instead:
+#   several GB, and it needs an NVIDIA GPU (checked with
+#   nvidia-smi before anything is downloaded).
 #   The Demucs model itself (~80 MB) downloads separately on the
 #   first separation run.
 #
 # This file is saved as UTF-8 with BOM so that Windows PowerShell 5.1
 # reads the Japanese messages at the end correctly.
 # =====================================================================
+
+param(
+    [ValidateSet('cpu', 'gpu')]
+    [string]$TorchFlavor = ''
+)
 
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -33,7 +45,8 @@ $PythonVersion = '3.12.8'
 $PythonZipUrl  = 'https://www.python.org/ftp/python/3.12.8/python-3.12.8-embed-amd64.zip'
 $GetPipUrl     = 'https://bootstrap.pypa.io/get-pip.py'
 $FfmpegZipUrl  = 'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip'
-$TorchIndexUrl = 'https://download.pytorch.org/whl/cpu'
+$TorchIndexCpu = 'https://download.pytorch.org/whl/cpu'
+$TorchIndexGpu = 'https://download.pytorch.org/whl/cu124'
 
 $BackendDir  = $PSScriptRoot
 $RuntimeDir  = Join-Path $BackendDir 'runtime'
@@ -45,6 +58,8 @@ $LogFile     = Join-Path $RuntimeDir 'setup.log'
 $LockFile    = Join-Path $BackendDir 'stemseparator_running.lock'
 $PythonExe   = Join-Path $PythonDir 'python.exe'
 $SitePkgs    = Join-Path $PythonDir 'Lib\site-packages'
+$VariantFile = Join-Path $BackendDir 'VARIANT.txt'
+$FlavorState = Join-Path $RuntimeDir 'torch-flavor.txt'
 
 function Log([string]$Message) {
     $line = '[{0}] {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $Message
@@ -60,6 +75,39 @@ function Download([string]$Url, [string]$OutFile) {
     }
     $mb = [math]::Round((Get-Item $OutFile).Length / 1MB, 1)
     Log "Downloaded $mb MB -> $OutFile"
+}
+
+# ---------------------------------------------------------------------
+# Package variant: which PyTorch build to install (cpu / gpu)
+# -TorchFlavor wins; otherwise backend\VARIANT.txt decides;
+# anything else (or a missing file) falls back to "cpu".
+# ---------------------------------------------------------------------
+if (-not $TorchFlavor) {
+    if (Test-Path $VariantFile) {
+        $TorchFlavor = (Get-Content $VariantFile -Raw).Trim().ToLower()
+    }
+}
+if ($TorchFlavor -ne 'gpu') { $TorchFlavor = 'cpu' }
+if ($TorchFlavor -eq 'gpu') {
+    $TorchIndexUrl  = $TorchIndexGpu
+    $TorchBuildName = 'GPU (CUDA 12.4) build'
+} else {
+    $TorchIndexUrl  = $TorchIndexCpu
+    $TorchBuildName = 'CPU build'
+}
+
+function Get-InstalledFlavor {
+    if (Test-Path $FlavorState) {
+        return (Get-Content $FlavorState -Raw).Trim().ToLower()
+    }
+    return ''
+}
+
+function Test-NvidiaGpu {
+    $smi = Get-Command 'nvidia-smi' -ErrorAction SilentlyContinue
+    if (-not $smi) { return $false }
+    & nvidia-smi -L 2>$null | Out-Null
+    return ($LASTEXITCODE -eq 0)
 }
 
 # ---------------------------------------------------------------------
@@ -140,7 +188,7 @@ function Install-Pip {
 }
 
 # ---------------------------------------------------------------------
-# Component: Demucs + CPU PyTorch
+# Component: Demucs + PyTorch (CPU or GPU build, per variant)
 # ---------------------------------------------------------------------
 function Test-DemucsReady {
     return (Test-Path (Join-Path $SitePkgs 'demucs')) -and
@@ -148,13 +196,19 @@ function Test-DemucsReady {
 }
 
 function Install-Demucs {
-    if (Test-DemucsReady) {
-        Log 'Demucs + PyTorch: already present, skipping.'
+    $installedFlavor = Get-InstalledFlavor
+    if ((Test-DemucsReady) -and ($installedFlavor -eq $TorchFlavor)) {
+        Log "Demucs + PyTorch ($TorchFlavor): already present, skipping."
         return
     }
     try {
-        Log 'Installing PyTorch (CPU build). This is the biggest download - please wait ...'
-        & $PythonExe -m pip install --no-warn-script-location torch torchaudio --index-url $TorchIndexUrl
+        if (Test-DemucsReady) {
+            Log "PyTorch flavor change detected ('$installedFlavor' -> '$TorchFlavor'). Reinstalling PyTorch ..."
+            & $PythonExe -m pip install --no-warn-script-location --force-reinstall --no-deps torch torchaudio --index-url $TorchIndexUrl
+        } else {
+            Log "Installing PyTorch ($TorchBuildName). This is the biggest download - please wait ..."
+            & $PythonExe -m pip install --no-warn-script-location torch torchaudio --index-url $TorchIndexUrl
+        }
         if ($LASTEXITCODE -ne 0) {
             throw "pip install torch exited with code $LASTEXITCODE."
         }
@@ -166,10 +220,12 @@ function Install-Demucs {
         if (-not (Test-DemucsReady)) {
             throw 'demucs / torch not found in site-packages after install.'
         }
-        Log 'Demucs + PyTorch: installed.'
+        Set-Content -Path $FlavorState -Value $TorchFlavor -Encoding ASCII
+        Log "Demucs + PyTorch ($TorchFlavor): installed."
     }
     catch {
         Log "Demucs install failed: $($_.Exception.Message)"
+        Remove-Item $FlavorState -Force -ErrorAction SilentlyContinue
         foreach ($pat in 'demucs*', 'torch*', 'torchaudio*') {
             Get-ChildItem -Path $SitePkgs -Filter $pat -ErrorAction SilentlyContinue |
                 Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
@@ -229,6 +285,15 @@ try {
     New-Item -ItemType Directory -Force -Path $DownloadDir | Out-Null
     Log '=== StemSeparator first-run setup started ==='
     Log "Runtime folder: $RuntimeDir"
+    Log "Package variant (PyTorch flavor): $TorchFlavor"
+    if ($TorchFlavor -eq 'gpu' -and -not (Test-NvidiaGpu)) {
+        Write-Host ''
+        Write-Host 'GPU package: no NVIDIA GPU was found (nvidia-smi).'
+        Write-Host 'Please download the CPU package (StemSeparator-CPU) and use that instead.'
+        Write-Host 'GPU版パッケージですが、NVIDIA製GPUが見つかりませんでした。'
+        Write-Host 'CPU版（StemSeparator-CPU）をダウンロードして使ってください。'
+        throw 'GPU package selected but no NVIDIA GPU found. Use the CPU package (StemSeparator-CPU) instead. / GPU版ですがNVIDIA製GPUが見つかりません。CPU版（StemSeparator-CPU）を使ってください。'
+    }
 
     Install-Python
     Install-Pip
@@ -239,6 +304,13 @@ try {
     & $PythonExe -c "import demucs, torch"
     if ($LASTEXITCODE -ne 0) {
         throw 'Verification failed: the portable Python cannot import demucs/torch.'
+    }
+    if ($TorchFlavor -eq 'gpu') {
+        $cuda = (& $PythonExe -c "import torch; print(torch.cuda.is_available())") -join ''
+        if ($cuda -ne 'True') {
+            throw 'PyTorch is installed but CUDA is not available. Update the NVIDIA driver, or use the CPU package (StemSeparator-CPU).'
+        }
+        Log 'GPU check: CUDA is available.'
     }
     & (Join-Path $FfmpegDir 'ffmpeg.exe') -version | Select-Object -First 1 |
         ForEach-Object { Log "ffmpeg check: $_" }
@@ -253,7 +325,8 @@ try {
         'StemSeparator portable runtime - setup completed'
         ('Date: {0}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'))
         "Python: $pyVer (portable, python.org embeddable)"
-        "PyTorch: $torchVer (CPU build)"
+        "PyTorch: $torchVer ($TorchBuildName)"
+        "PyTorch flavor: $TorchFlavor"
         "Demucs: $demucsVer"
         'ffmpeg: gyan.dev release essentials build (runtime\ffmpeg)'
     )

@@ -26,13 +26,30 @@ It ships as an **AviUtl script package**: drop the extracted folder into AviUtl'
 - AviUtl Lua launcher script, a Windows desktop app, a browser UI version, and a command-line version — all driving the same separation core
 - Everything runs locally on your own PC — your audio files are never uploaded anywhere
 
+## Which package to download: CPU or GPU
+
+This tool is distributed as **two packages**. They are the same tool
+with the same features and the same output quality - the only
+difference is which PyTorch build the first-run auto setup installs,
+that is, **speed, download size, and required hardware**:
+
+| Package | For | Auto-setup download | Separation speed |
+|---|---|---|---|
+| **StemSeparator-CPU** | Any Windows PC | Several hundred MB | Slow (tens of minutes per song) |
+| **StemSeparator-GPU** | PCs with an **NVIDIA GPU** | Several GB | Fast (a few minutes per song) |
+
+- No NVIDIA GPU -> download the **CPU** package. (The GPU package's
+  setup checks for an NVIDIA GPU and stops with an explanation if
+  there is none.)
+- Not sure -> the CPU package always works.
+
 ## Installation (AviUtl script folder)
 
 Installation is four steps.
 
-1. On this GitHub page, click **Code → Download ZIP** and download the ZIP.
-2. Unzip it. You get a single folder named `StemSeparator`.
-3. Put that folder, as-is, into **AviUtl's script folder** (the `script` folder next to `aviutl.exe`).
+1. Download the ZIP for your PC from the two packages above: `StemSeparator-CPU.zip` or `StemSeparator-GPU.zip`.
+2. Unzip it. You get a folder named `StemSeparator-CPU` (or `StemSeparator-GPU`); inside it is a folder named `StemSeparator`.
+3. Put that inner `StemSeparator` folder, as-is, into **AviUtl's script folder** (the `script` folder next to `aviutl.exe`).
 4. Restart AviUtl. If "StemSeparator" appears in the custom-object list, installation is complete.
 
 ### First run: automatic setup (nothing to install by hand)
@@ -43,12 +60,14 @@ The first time you run a separation — from AviUtl, or by double-clicking
 **auto setup** starts instead:
 
 - It downloads a **portable runtime into the folder itself**
-  (`backend/runtime/`): portable Python, Demucs + PyTorch (CPU build),
-  and ffmpeg. No administrator rights are needed, and nothing is
-  installed system-wide.
+  (`backend/runtime/`): portable Python, Demucs + PyTorch (the build
+  matching your package: CPU or GPU/CUDA), and ffmpeg. No
+  administrator rights are needed, and nothing is installed
+  system-wide.
 - An internet connection is required for this one download: several
-  hundred MB in total. Expect roughly 10–30 minutes depending on your
-  connection (this is an estimate, not a promise).
+  hundred MB in total for the CPU package, several GB for the GPU
+  package. Expect roughly 10–30 minutes depending on your connection
+  (longer for the GPU package; this is an estimate, not a promise).
 - When it finishes, `backend/runtime/SETUP_DONE.txt` is written, and
   from then on the tool runs **entirely from the folder** — you can
   move the whole folder (or your whole AviUtl folder) to another PC
@@ -63,9 +82,13 @@ components that are already present are skipped. If it fails (for
 example the connection drops), fix the problem and run it again;
 details are in `backend/runtime/setup.log`.
 
-Note: the auto setup installs the **CPU build** of PyTorch, so
-separation works on any PC but is slow (see "How long it takes").
-For GPU speed, use the manual install below instead.
+Note: which PyTorch build the auto setup installs is decided by
+the package you downloaded (recorded in `backend/VARIANT.txt`):
+the CPU package installs the CPU build (works anywhere, slow);
+the GPU package installs the CUDA build (fast, NVIDIA GPU
+required - the setup checks for one first and stops with an
+explanation if there is none). The manual install below remains
+an alternative either way.
 
 ### Alternative: manual install (advanced / GPU users)
 
@@ -177,6 +200,7 @@ Settings are saved to `backend/settings.json` (the canonical copy; the `settings
 ```
 stem-separator-github/        (this repository; unzip gives you StemSeparator/)
   README.md                   This file
+  build-release.py            Builds the CPU/GPU release ZIPs into dist/ (for maintainers)
   StemSeparator/
     StemSeparator.obj.lua     AviUtl script entry (launcher)
     setup.bat                 First-run auto setup (double-click; also launched automatically)
@@ -191,6 +215,7 @@ stem-separator-github/        (this repository; unzip gives you StemSeparator/)
       settings.json           Split / track assignment settings (canonical)
       requirements.txt        For pip (demucs) - manual install only
       setup-runtime.ps1       Auto-setup script run by setup.bat
+      VARIANT.txt             Package variant: "cpu" or "gpu" (read by the auto setup)
       runtime/                Portable runtime created by the auto setup (not in the download)
       start-app.bat           Start the desktop app (double-click)
       start.bat               Start the browser version (double-click)
@@ -219,13 +244,25 @@ AviUtl用の配置ファイル（.exo）も一緒に出るので、タイムラ�
 
 > 詳しい手順書は [StemSeparator/guide/GUIDE.md](StemSeparator/guide/GUIDE.md)、テキスト版は `StemSeparator` フォルダ内の **unyo-memo.txt**（日本語）と **OPERATION_MEMO_EN.txt**（英語）にあります。どちらもメモ帳で開けます。
 
+## ダウンロードは CPU版 / GPU版 どちら？
+
+このツールは **2つのパッケージ** で配布しています。どちらも同じツールで、機能も出力の質も同じです。違うのは、初回の自動セットアップで入るPyTorchの版、つまり **速さ・ダウンロード量・必要なハードウェア** だけです。
+
+| パッケージ | 向いているPC | 自動セットアップの量 | 分離の速さ |
+|---|---|---|---|
+| **StemSeparator-CPU**（CPU版） | どのWindows PCでも | 数百MB | 遅い（1曲あたり数十分〜） |
+| **StemSeparator-GPU**（GPU版） | **NVIDIA製GPU** があるPC | 数GB | 速い（1曲あたり数分程度） |
+
+- NVIDIA製GPUが無い → **CPU版** をダウンロードしてください（GPU版はセットアップ時にGPUが無いと説明を表示して止まります）。
+- 迷ったら → CPU版なら必ず動きます。
+
 ## 導入（AviUtl の script フォルダへ）
 
 導入は4ステップです。
 
-1. GitHubのこのページで **Code → Download ZIP** を押し、ZIPをダウンロードします。
-2. ZIPを解凍します。`StemSeparator` というフォルダが1つ出てきます。
-3. そのフォルダを、**AviUtl の script フォルダ**（`aviutl.exe` と同じ階層にある `script` フォルダ）の中へそのまま入れます。
+1. 上の2つのパッケージから、自分のPCに合う方のZIPをダウンロードします：`StemSeparator-CPU.zip`（CPU版）または `StemSeparator-GPU.zip`（GPU版）。
+2. ZIPを解凍します。`StemSeparator-CPU`（または `StemSeparator-GPU`）というフォルダが出てきて、その中に `StemSeparator` フォルダが入っています。
+3. 内側の `StemSeparator` フォルダを、**AviUtl の script フォルダ**（`aviutl.exe` と同じ階層にある `script` フォルダ）の中へそのまま入れます。
 4. AviUtlを再起動します。カスタムオブジェクトの一覧に「StemSeparator」が出てくれば導入完了です。
 
 ### 初回だけ自動セットアップ（手動インストールは不要）
@@ -233,14 +270,14 @@ AviUtl用の配置ファイル（.exo）も一緒に出るので、タイムラ�
 **Python・Demucs・ffmpeg を自分で入れる必要はありません。**
 初めて分離を実行したとき（AviUtlから、または `backend/start-app.bat` のダブルクリックで）、ランタイムがまだ無ければ代わりに **自動セットアップ** が始まります。
 
-- **ポータブルなランタイムをフォルダの中へ**（`backend/runtime/`）ダウンロードします：ポータブル版Python、Demucs + PyTorch（CPU版）、ffmpeg。管理者権限は不要で、PC全体へのインストールは行いません。
-- この1回だけインターネット接続が必要です。ダウンロードは合計で数百MBあります。回線によりますが **10〜30分程度** を見込んでください（あくまで目安です）。
+- **ポータブルなランタイムをフォルダの中へ**（`backend/runtime/`）ダウンロードします：ポータブル版Python、Demucs + PyTorch（ダウンロードしたパッケージに合う版：CPU版またはGPU／CUDA版）、ffmpeg。管理者権限は不要で、PC全体へのインストールは行いません。
+- この1回だけインターネット接続が必要です。ダウンロードはCPU版で合計数百MB、GPU版では数GBあります。回線によりますが **10〜30分程度**（GPU版はもう少しかかります）を見込んでください（あくまで目安です）。
 - 終わると `backend/runtime/SETUP_DONE.txt` が作られ、それ以降は **フォルダの中だけで動作** します。フォルダ（AviUtlごと）を別のPCへ移してもそのまま使えます。
 - もう1つだけ、Demucsのモデル本体（約80MB）が初回の分離実行時に自動でダウンロードされます。それが終われば、以後はオフラインでも使えます。
 
 セットアップは `StemSeparator` フォルダの **`setup.bat`** をダブルクリックしても始められます。再実行しても安全で、済んだ分は飛ばされます。失敗した（回線が切れた等）場合は、原因を直してもう一度実行してください。詳細は `backend/runtime/setup.log` にあります。
 
-なお、自動セットアップで入るのは **CPU版のPyTorch** です。どのPCでも動きますが、GPU無しでは遅くなります（「所要時間の目安」参照）。GPUで速くしたい場合は、下の手動インストールを使ってください。
+なお、自動セットアップで入るPyTorchの版は、ダウンロードしたパッケージで決まります（`backend/VARIANT.txt` に記録）：CPU版パッケージではCPU版（どのPCでも動くが遅い）、GPU版パッケージではCUDA版（高速だがNVIDIA製GPUが必須。セットアップ時にGPUの有無を確認し、無ければ説明を表示して止まります）。下の手動インストールも引き続き代替として使えます。
 
 ### 代替：手動インストール（上級者・GPU向け）
 
@@ -350,6 +387,7 @@ AviUtl用の配置ファイル（.exo）も一緒に出るので、タイムラ�
 ```
 stem-separator-github/        （このリポジトリ。解凍すると StemSeparator/ が出ます）
   README.md                   このファイル（GitHubの説明欄）
+  build-release.py            CPU版/GPU版のリリースZIPを dist/ に作る（配布者用）
   StemSeparator/
     StemSeparator.obj.lua     AviUtl用スクリプト入口（ランチャ）
     setup.bat                 初回自動セットアップ（ダブルクリック。自動でも起動する）
@@ -364,6 +402,7 @@ stem-separator-github/        （このリポジトリ。解凍すると StemSep
       settings.json           分け方の設定（正本）
       requirements.txt        pip用（demucs、手動インストール時用）
       setup-runtime.ps1       setup.bat から呼ばれる自動セットアップ本体
+      VARIANT.txt             パッケージ種別（cpu / gpu。自動セットアップが参照）
       runtime/                自動セットアップが作るポータブルランタイム（配布には含まれない）
       start-app.bat           アプリ版の起動（ダブルクリック）
       start.bat               ブラウザ版の起動（ダブルクリック）

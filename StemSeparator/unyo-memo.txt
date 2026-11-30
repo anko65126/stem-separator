@@ -10,12 +10,26 @@ MP3に分けるツールです。AviUtl用の配置ファイル（.exo）も一�
 スクリプトパッケージです。
 
 
+【CPU版とGPU版の選び方】
+
+配布は2パッケージある。どちらも同じツールで、機能も出力の質も同じ。
+違うのは初回の自動セットアップで入るPyTorchの版だけ。
+
+・CPU版（StemSeparator-CPU）：どのWindows PCでも動く。
+  セットアップは数百MBと軽いが、分離は遅い（1曲 数十分〜）。
+・GPU版（StemSeparator-GPU）：NVIDIA製GPUが必須。
+  セットアップで数GBダウンロードする代わりに、分離が速い
+  （1曲 数分程度）。GPUが無いPCではセットアップが止まる。
+・迷ったらCPU版。NVIDIA製GPUが無いなら必ずCPU版。
+
 【導入 ― AviUtl の script フォルダへ】
 
-1. GitHubのページで「Code → Download ZIP」を押し、ZIPをダウンロードする。
-2. ZIPを解凍する。「StemSeparator」というフォルダが1つ出てくる。
-3. そのフォルダを、AviUtl の script フォルダ（aviutl.exe と同じ階層にある
-   script フォルダ）の中へそのまま入れる。
+1. CPU版（StemSeparator-CPU.zip）かGPU版（StemSeparator-GPU.zip）の
+   うち、自分のPCに合う方をダウンロードする。
+2. ZIPを解凍する。パッケージ名のフォルダが出てきて、その中に
+   「StemSeparator」フォルダが入っている。
+3. 内側の「StemSeparator」フォルダを、AviUtl の script フォルダ
+   （aviutl.exe と同じ階層にある script フォルダ）の中へそのまま入れる。
 4. AviUtlを再起動する。カスタムオブジェクトの一覧に「StemSeparator」が
    出てくれば導入完了。
 
@@ -35,7 +49,7 @@ Python・Demucs・ffmpeg を自分で入れる必要はない。
 ダブルクリックしてもよい。
 
 ・ポータブルなランタイムを backend\runtime\ の中へダウンロードする
-  （ポータブル版Python＋Demucs＋PyTorch（CPU版）＋ffmpeg）。
+  （ポータブル版Python＋Demucs＋PyTorch（パッケージに合う版：CPU版またはGPU／CUDA版）＋ffmpeg）。
   管理者権限は不要、PC全体へのインストールはしない。
 ・この1回だけネット接続が必要。合計で数百MBあり、回線によっては
   10〜30分程度かかる（目安）。
@@ -45,9 +59,11 @@ Python・Demucs・ffmpeg を自分で入れる必要はない。
   ダウンロードされる。それが終わればオフラインでも使える。
 ・失敗したら、ネット接続を確認して setup.bat をもう一度実行する。
   済んだ分は飛ばされる。詳細は backend\runtime\setup.log。
-・自動セットアップで入るのはCPU版のPyTorch。GPUで速くしたい
-  場合は下の手動インストールを使う（両方ある場合はポータブル側が
-  優先される。手動側に戻すには backend\runtime\ を消す）。
+・入るPyTorchの版はパッケージで決まる（backend\VARIANT.txt）。
+  GPU版はセットアップ時にNVIDIA製GPUの有無を確認し、無ければ
+  説明を表示して止まる。その場合はCPU版を使うこと。
+  （手動インストールと両方ある場合はポータブル側が優先される。
+  手動側に戻すには backend\runtime\ を消す）。
 
 
 【上級者向け ― 手動インストール（自動セットアップの代替）】

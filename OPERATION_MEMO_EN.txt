@@ -11,12 +11,29 @@ This folder (StemSeparator) is an AviUtl script package: you install
 it by putting it into AviUtl's script folder.
 
 
+[CPU or GPU package - which to download]
+
+There are two packages. Same tool, same features, same output
+quality; only the PyTorch build installed by the auto setup
+differs.
+
+- CPU package (StemSeparator-CPU): works on any Windows PC.
+  Setup is light (several hundred MB), but separation is slow
+  (tens of minutes per song).
+- GPU package (StemSeparator-GPU): an NVIDIA GPU is required.
+  Setup downloads several GB, but separation is fast
+  (a few minutes per song). On a PC without an NVIDIA GPU,
+  the setup stops with an explanation.
+- Not sure -> take the CPU package.
+
 [Installation - into AviUtl's script folder]
 
-1. On the GitHub page, click "Code -> Download ZIP" and download it.
-2. Unzip it. You get a single folder named "StemSeparator".
-3. Put that folder, as-is, into AviUtl's script folder (the "script"
-   folder next to aviutl.exe).
+1. Download the package that fits your PC: StemSeparator-CPU.zip
+   (CPU) or StemSeparator-GPU.zip (GPU).
+2. Unzip it. You get a folder named after the package, containing
+   a folder named "StemSeparator".
+3. Put that inner "StemSeparator" folder, as-is, into AviUtl's
+   script folder (the "script" folder next to aviutl.exe).
 4. Restart AviUtl. If "StemSeparator" appears in the custom-object
    list, installation is complete.
 
@@ -37,7 +54,8 @@ auto setup starts instead. You can also start it yourself by
 double-clicking setup.bat in the StemSeparator folder.
 
 - It downloads a portable runtime into backend\runtime\
-  (portable Python + Demucs + PyTorch (CPU build) + ffmpeg).
+  (portable Python + Demucs + PyTorch (the build matching your
+  package: CPU or GPU/CUDA) + ffmpeg).
   No administrator rights; nothing is installed system-wide.
 - An internet connection is required for this one download.
   It is several hundred MB in total and can take roughly
@@ -51,10 +69,12 @@ double-clicking setup.bat in the StemSeparator folder.
 - If it fails, check your internet connection and run
   setup.bat again; finished components are skipped.
   Details: backend\runtime\setup.log.
-- The auto setup installs the CPU build of PyTorch. For GPU
-  speed, use the manual install below instead. (If both
-  exist, the portable runtime wins; delete backend\runtime\
-  to go back to the manual install.)
+- Which PyTorch build is installed is decided by the package
+  (backend\VARIANT.txt). The GPU package checks for an NVIDIA
+  GPU during setup and stops with an explanation if there is
+  none; use the CPU package in that case.
+  (If a manual install also exists, the portable runtime wins;
+  delete backend\runtime\ to go back to the manual install.)
 
 
 [Advanced - manual install (alternative to the auto setup)]
