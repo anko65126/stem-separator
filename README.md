@@ -50,7 +50,7 @@ Installation is four steps.
 1. Download the ZIP for your PC from the two packages above: `StemSeparator-CPU.zip` or `StemSeparator-GPU.zip`.
 2. Unzip it. You get a folder named `StemSeparator-CPU` (or `StemSeparator-GPU`); inside it is a folder named `StemSeparator`.
 3. Put that inner `StemSeparator` folder, as-is, into **AviUtl's script folder** (the `script` folder next to `aviutl.exe`).
-4. Restart AviUtl. If "StemSeparator" appears in the custom-object list, installation is complete.
+4. Restart AviUtl. If "StemSeparator" appears in the custom-object list, installation is complete. (It also appears in the animation-effect list — that is the "+" menu version, `StemSeparator.anm`.)
 
 ### First run: automatic setup (nothing to install by hand)
 
@@ -136,6 +136,16 @@ runtime wins. To go back to your manual install, delete
 - When it finishes, drag the generated `.exo` onto the timeline: vocals and accompaniment appear on separate layers, aligned. **Lua cannot add objects to the timeline directly, so this manual drag is required.**
 - If a previous run was interrupted and "already running" is shown forever, delete `backend/stemseparator_running.lock` by hand. (Normally `split.py` deletes the lock itself when it exits.)
 
+#### Plus-menu version (animation effect)
+
+`StemSeparator.anm` is the same launcher as an **animation effect**, so it can be reached from the filter-effect "+" menu:
+
+- On a video / image / text object: open its settings dialog, press "+", choose "Animation effect", then select "StemSeparator" in the effect's drop-down list.
+- Or place it on its own: timeline right-click -> add media object -> add filter effect -> "Animation effect" -> "StemSeparator".
+- In the effect's fields, choose the song file, pick a preset with the "Preset" slider (0 = two_split, 1 = four_split, 2 = karaoke_plus_vocals, 3 = drums_only_rest), and tick "Run separation now". Untick it once the job has started (if left ticked, a new job may start after the current one finishes, e.g. during a video export).
+- **Why not on the song object itself?** AviUtl's specification does not allow it: an audio file object's "+" menu offers only the built-in audio filters (volume fade / audio delay / mono mixdown) — no Lua script of any kind can be attached to an audio object. A script also cannot read the file path of the object it is attached to (the `obj.*` variables in lua.txt have no source-file entry), which is why the song is chosen in the effect's own file field — pick the same file as your audio object.
+- The effect never changes the host object's picture (it only launches the backend) and shows no progress display; the separated files appearing next to the song are the completion signal. The first-run auto setup and the lock-file behaviour are the same as the custom-object version.
+
 ### Desktop app / browser / command line (same folder)
 
 - Desktop app: double-click **`backend/start-app.bat`**.
@@ -203,6 +213,7 @@ stem-separator-github/        (this repository; unzip gives you StemSeparator/)
   build-release.py            Builds the CPU/GPU release ZIPs into dist/ (for maintainers)
   StemSeparator/
     StemSeparator.obj.lua     AviUtl script entry (launcher)
+    StemSeparator.anm         Same launcher as an animation effect ("+" menu version)
     setup.bat                 First-run auto setup (double-click; also launched automatically)
     README.md                 Same as this file
     OPERATION_MEMO_EN.txt     Operation notes, English plain text (for Notepad)
@@ -263,7 +274,7 @@ AviUtl用の配置ファイル（.exo）も一緒に出るので、タイムラ�
 1. 上の2つのパッケージから、自分のPCに合う方のZIPをダウンロードします：`StemSeparator-CPU.zip`（CPU版）または `StemSeparator-GPU.zip`（GPU版）。
 2. ZIPを解凍します。`StemSeparator-CPU`（または `StemSeparator-GPU`）というフォルダが出てきて、その中に `StemSeparator` フォルダが入っています。
 3. 内側の `StemSeparator` フォルダを、**AviUtl の script フォルダ**（`aviutl.exe` と同じ階層にある `script` フォルダ）の中へそのまま入れます。
-4. AviUtlを再起動します。カスタムオブジェクトの一覧に「StemSeparator」が出てくれば導入完了です。
+4. AviUtlを再起動します。カスタムオブジェクトの一覧に「StemSeparator」が出てくれば導入完了です。（アニメーション効果の一覧にも同名で出ます。そちらが「＋」メニュー版 `StemSeparator.anm` です。）
 
 ### 初回だけ自動セットアップ（手動インストールは不要）
 
@@ -322,6 +333,16 @@ AviUtl用の配置ファイル（.exo）も一緒に出るので、タイムラ�
 - 分離そのものはLuaではなく外部プログラム（`backend/split.py`）が行います。バックグラウンドで起動するので AviUtl は固まりません。
 - 完了後、生成された `.exo` をタイムラインへドラッグすると、ボーカルとそれ以外が別レイヤー・同じ位置に並びます。**Luaからはタイムラインへ直接オブジェクトを追加できないため、この手動ドラッグは必要です。**
 - 前回の実行が途中で止まって「already running（実行中）」と出続ける場合は、`backend/stemseparator_running.lock` を手で消してください（通常は `split.py` が終了時に自動で消します）。
+
+#### 「＋」メニュー版（アニメーション効果）
+
+`StemSeparator.anm` は、同じランチャを **アニメーション効果** として使う版です。フィルタ効果の「＋」メニューから辿れます。
+
+- 動画／画像／テキストオブジェクトの設定ダイアログで「＋」→「アニメーション効果」→ 一覧から「StemSeparator」を選ぶ。
+- または単独で置く：タイムライン右クリック →「メディアオブジェクトの追加」→「フィルタ効果の追加」→「アニメーション効果」→「StemSeparator」。
+- 効果の欄で曲のファイルを選び、「Preset」スライダで分け方を選び（0=2分割、1=4分割、2=カラオケ+ボーカル、3=ドラムだけ/残り）、「Run separation now」にチェックを入れます。始まったらチェックは外してください（入れたままだと、完了後に動画出力などで再実行されることがあります）。
+- **なぜ曲のオブジェクト自体に付けられないの？** AviUtlの仕様で、音声ファイルオブジェクトの「＋」に出るのは内蔵の音声フィルタ（音量フェード／音声ディレイ／モノラル化）だけで、Luaスクリプトは一切付けられません。また、スクリプトからは「付けたオブジェクトのファイル名」も読めません（lua.txt の `obj.*` 変数に元ファイルの項目がありません）。そのため曲は効果側のファイル欄で選びます（音声オブジェクトと同じファイルを選んでください）。
+- 付けたオブジェクトの映像は変わりません（裏で外部プログラムを起動するだけ）。進み具合の表示もないので、曲の隣に結果が出るのが完了の合図です。初回自動セットアップやロックファイルの扱いはカスタムオブジェクト版と同じです。
 
 ### アプリ版／ブラウザ版／コマンド版（同じフォルダから）
 
@@ -390,6 +411,7 @@ stem-separator-github/        （このリポジトリ。解凍すると StemSep
   build-release.py            CPU版/GPU版のリリースZIPを dist/ に作る（配布者用）
   StemSeparator/
     StemSeparator.obj.lua     AviUtl用スクリプト入口（ランチャ）
+    StemSeparator.anm         同じランチャのアニメーション効果版（「＋」メニュー版）
     setup.bat                 初回自動セットアップ（ダブルクリック。自動でも起動する）
     README.md                 このファイルと同じ内容
     unyo-memo.txt               運用方法のテキスト版（メモ帳用・日本語）

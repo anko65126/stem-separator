@@ -1,0 +1,167 @@
+-- StemSeparator.anm
+-- AviUtl animation-effect script: audio stem separation launcher.
+--
+-- Parameters (classic ExEdit script format, see lua.txt):
+--   --file:    file selection field; the chosen path is in "file"
+--   --track0:  preset index (mapping is written in the label)
+--   --check0:  run flag; the value is in obj.check0
+--file:
+--track0:Preset (0=two_split 1=four_split 2=karaoke_plus_vocals 3=drums_only_rest),0,3,0,1
+--check0:Run separation now,0
+--
+-- This is the "plus menu" version of StemSeparator. The classic
+-- custom-object version is StemSeparator.obj.lua in this folder;
+-- both launch the same backend (backend/split.py) and produce
+-- the same outputs. Use whichever entry point you prefer.
+--
+-- HOW TO REACH THIS SCRIPT IN AviUtl
+--   * On a video / image / text object: open its settings dialog,
+--     press the "+" button (add filter effect), choose
+--     "Animation effect", then select "StemSeparator" in the
+--     effect's drop-down list.
+--   * Or place it on its own: right-click the timeline ->
+--     add media object -> add filter effect -> "Animation effect"
+--     -> "StemSeparator".
+--
+-- IMPORTANT AviUtl SPEC LIMITS (from lua.txt, the ExEdit script
+-- reference shipped with the Extended Editing plugin):
+--   * Audio file objects CANNOT take animation effects (or any
+--     other Lua script). Their "+" menu only offers the built-in
+--     audio filters (volume fade / audio delay / mono mixdown).
+--     That is why this script is attached to a visual object, or
+--     placed as a standalone filter object, instead of onto the
+--     song object itself.
+--   * A script cannot read the file path of the object it is
+--     attached to: the obj.* variables listed in lua.txt contain
+--     no source-file entry. So the song is chosen with the file
+--     field above -- pick the same file as your audio object.
+--   * An animation effect runs inside the host object's image
+--     pipeline, so this script deliberately draws NOTHING and
+--     never modifies the host object. There is no on-screen
+--     progress display either; the separated files appearing
+--     next to the song (and backend/stemseparator_running.lock
+--     existing while a job runs) are the progress signals.
+--     Untick "Run separation now" once a job has started, or a
+--     new job may start again after the current one finishes
+--     (for example during a video export).
+--   * Lua scripts cannot add objects to the timeline. After
+--     separation finishes, drag the generated .exo onto the
+--     timeline yourself (see README / operation memo).
+--
+-- UNVERIFIED on a real AviUtl installation: this file follows
+-- the classic ExEdit script format documented in lua.txt (file
+-- kind .anm; --file: / --track0: / --check0: parameter comments;
+-- Shift-JIS-safe ASCII text), but it has not been run inside
+-- AviUtl yet. Verify on a real machine before release.
+--
+-- Install:
+--   Put this whole "StemSeparator" folder into AviUtl's script
+--   folder (the "script" folder next to aviutl.exe) and restart
+--   AviUtl. This script then appears in the animation-effect
+--   list as "StemSeparator".
+--
+-- Folder layout assumed by this script:
+--   script/StemSeparator/StemSeparator.anm       (this file)
+--   script/StemSeparator/setup.bat               (first-run auto setup)
+--   script/StemSeparator/backend/split.py
+--   script/StemSeparator/backend/settings.json
+--
+-- First run: if no usable Python runtime is found, this script
+-- launches setup.bat instead of failing. The setup downloads a
+-- portable Python + Demucs + ffmpeg INTO backend/runtime/ (no
+-- system installs, no admin rights). After it finishes, tick
+-- "Run separation now" again and separation starts normally.
+
+-- Resolve this script's folder from the script path AviUtl provides.
+-- obj.getinfo("script_path") is available in AviUtl ExEdit scripts;
+-- fall back to a relative "StemSeparator" folder if unavailable.
+local script_dir = ""
+do
+    local ok, path = pcall(function() return obj.getinfo("script_path") end)
+    if ok and type(path) == "string" and path ~= "" then
+        script_dir = path:match("^(.*)[/\\][^/\\]*$") or ""
+    end
+end
+if script_dir == "" then
+    script_dir = "StemSeparator"
+end
+
+local backend_dir = script_dir .. "\\backend"
+local split_py    = backend_dir .. "\\split.py"
+local settings    = backend_dir .. "\\settings.json"
+local lock_file   = backend_dir .. "\\stemseparator_running.lock"
+local portable_py = backend_dir .. "\\runtime\\python\\python.exe"
+local setup_bat   = script_dir .. "\\setup.bat"
+
+-- Double-run guard: the script body is evaluated repeatedly by
+-- AviUtl while the effect is applied. A lock file makes
+-- os.execute fire at most once per separation job; split.py
+-- removes the lock when finished (and a stale lock older than
+-- the job is the user's cue to delete it manually -- see the
+-- operation memo).
+local function file_exists(p)
+    local f = io.open(p, "r")
+    if f then f:close() return true end
+    return false
+end
+
+-- Preset selection via the trackbar (index -> split.py --preset).
+local preset_names = {
+    [0] = "two_split",
+    [1] = "four_split",
+    [2] = "karaoke_plus_vocals",
+    [3] = "drums_only_rest",
+}
+local preset_index = 0
+if type(obj.track0) == "number" then
+    preset_index = math.floor(obj.track0 + 0.5)
+end
+local preset = preset_names[preset_index] or "two_split"
+
+-- obj.check0 is 1 while "Run separation now" is ticked
+-- (a boolean true is also accepted, just in case).
+local run_requested = (obj.check0 == 1) or (obj.check0 == true)
+
+if run_requested then
+    if file ~= nil and file ~= "" and not file_exists(lock_file) then
+        -- Decide how split.py will run, in order of preference:
+        --   1. The portable runtime inside this folder (created by
+        --      the first-run auto setup) - the normal case.
+        --   2. A system Python that already has Demucs installed
+        --      (manual / advanced install). find_spec only locates
+        --      the package, so this check is fast.
+        --   3. Neither exists -> launch setup.bat (its own console
+        --      window) instead of failing, and let the user tick
+        --      "Run separation now" again once setup has finished.
+        local py = nil
+        if file_exists(portable_py) then
+            py = portable_py
+        elseif os.execute('python -c "import importlib.util,sys; sys.exit(0 if importlib.util.find_spec(\'demucs\') else 1)" >nul 2>&1') == 0 then
+            py = "python"
+        end
+
+        -- Create the lock first, so this fires at most once.
+        -- split.py removes the lock when it exits, and
+        -- setup-runtime.ps1 removes it when a setup run ends;
+        -- a stale lock is deleted by hand (see the operation memo).
+        local lf = io.open(lock_file, "w")
+        if lf then lf:write("running\n") lf:close() end
+
+        if py == nil then
+            os.execute('start "" "' .. setup_bat .. '"')
+        else
+            -- Launch split.py in the background (Windows "start /b")
+            -- so AviUtl does not freeze while Demucs works.
+            -- split.py performs: separation -> track MP3s per
+            -- settings/preset -> .exo generation.
+            local cmd = 'start "" /b "' .. py .. '" "' .. split_py .. '" "'
+                .. file .. '" --settings "' .. settings
+                .. '" --preset ' .. preset
+            os.execute(cmd)
+        end
+    end
+end
+
+-- Animation effects are expected to transform the host object's
+-- image; this launcher intentionally leaves it completely
+-- untouched (no drawing, no property changes).

@@ -36,6 +36,8 @@ differs.
    script folder (the "script" folder next to aviutl.exe).
 4. Restart AviUtl. If "StemSeparator" appears in the custom-object
    list, installation is complete.
+   (It also appears in the animation-effect list - that is the
+   "+" menu version described below.)
 
 Note: on first use, the one-time auto setup below runs once
 (an internet connection is required). The separation model
@@ -118,6 +120,36 @@ so the first separation takes extra time.
 5. If a previous run was interrupted and it keeps saying
    "already running", delete backend\stemseparator_running.lock
    by hand (normally split.py deletes the lock itself on exit).
+
+
+[Usage - from AviUtl's "+" menu (animation effect version)]
+
+StemSeparator.anm is the same launcher packaged as an animation
+effect. Outputs, the first-run auto setup and the lock-file
+behaviour are identical to the custom-object version.
+
+- How to reach it (either way):
+  - In a video / image / text object's settings dialog:
+    "+" -> "Animation effect" -> "StemSeparator"
+  - Or on its own: timeline right-click -> "add media object"
+    -> "add filter effect" -> "Animation effect"
+    -> "StemSeparator"
+- How to use: choose the song in the file field, pick the split
+  with the "Preset" slider (0 = 2-split, 1 = 4-split,
+  2 = karaoke + vocals, 3 = drums only / rest), and tick
+  "Run separation now". Untick it once the job has started
+  (if left ticked, a new job may start after it finishes).
+- It CANNOT be attached to an audio file object. By AviUtl's
+  specification, an audio object's "+" menu offers only the
+  built-in audio filters (volume fade / audio delay / mono);
+  no Lua script can be attached to an audio object.
+  A script also cannot read the attached object's file path,
+  so the song is chosen in the effect's file field instead
+  (pick the same file as your audio object).
+- The host object's picture never changes (the effect only
+  launches the external program). There is no progress
+  display; the result folder appearing next to the song is
+  the completion signal.
 
 
 [Usage - desktop app / browser version]
