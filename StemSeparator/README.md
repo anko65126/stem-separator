@@ -15,6 +15,18 @@ AviUtl用の配置ファイル（.exo）も一緒に出るので、タイムラ�
 
 > 詳しい手順書は [guide/GUIDE.md](guide/GUIDE.md)、テキスト版は `StemSeparator` フォルダ内の **unyo-memo.txt**（日本語）と **OPERATION_MEMO_EN.txt**（英語）にあります。どちらもメモ帳で開けます。
 
+## ダウンロード
+
+ダウンロードは、このリポジトリの **Releases ページ** から行います。
+https://github.com/anko65126/stem-separator/releases
+
+1. Releases ページを開き、**v1.0.0** を開きます。
+2. リリースの下の方にある **Assets** の一覧で、ファイル名をクリックするとダウンロードできます。
+3. パッケージごとに必要なファイルが違います（選び方は次の節）：
+   - **CPU版**：`StemSeparator-CPU-FULL.zip` の1ファイルだけをダウンロードし、解凍すれば完了です。
+   - **GPU版**：ZIPが2つに分割されています。`StemSeparator-GPU-FULL.zip.001`、`StemSeparator-GPU-FULL.zip.002`、`join-gpu-zip.bat` の **3つ全部を同じフォルダ** にダウンロードし、`join-gpu-zip.bat` をダブルクリックしてください。結合された `StemSeparator-GPU-FULL.zip` ができるので、それを解凍します。（手動で結合する場合：`copy /b StemSeparator-GPU-FULL.zip.001+StemSeparator-GPU-FULL.zip.002 StemSeparator-GPU-FULL.zip`）
+4. 解凍できたら、下の「導入」の手順で `StemSeparator` フォルダを AviUtl の script フォルダへ入れます。
+
 ## ダウンロードは CPU版 / GPU版 どちら？
 
 このツールは **全部入りの2つのパッケージ** で配布しています。どちらも同じツールで、機能も出力の質も同じです。違うのは同梱されているPyTorchの版、つまり **速さと必要なハードウェア** だけです。
@@ -31,7 +43,7 @@ AviUtl用の配置ファイル（.exo）も一緒に出るので、タイムラ�
 
 導入は4ステップです。
 
-1. 上の2つのパッケージから、自分のPCに合う方のZIPをダウンロードします：`StemSeparator-CPU.zip`（CPU版）または `StemSeparator-GPU.zip`（GPU版）。
+1. 上の「ダウンロード」の手順で、自分のPCに合う方のパッケージをダウンロードします。
 2. ZIPを解凍します。`StemSeparator-CPU`（または `StemSeparator-GPU`）というフォルダが出てきて、その中に `StemSeparator` フォルダが入っています。
 3. 内側の `StemSeparator` フォルダを、**AviUtl の script フォルダ**（`aviutl.exe` と同じ階層にある `script` フォルダ）の中へそのまま入れます。
 4. AviUtlを再起動します。カスタムオブジェクトの一覧に「StemSeparator」が出てくれば導入完了です。（アニメーション効果の一覧にも同名で出ます。そちらが「＋」メニュー版 `StemSeparator.anm` です。）

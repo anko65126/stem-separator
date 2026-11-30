@@ -16,6 +16,18 @@ It ships as an **AviUtl script package**: drop the extracted folder into AviUtl'
 > A detailed step-by-step guide (in Japanese) is in [StemSeparator/guide/GUIDE.md](StemSeparator/guide/GUIDE.md).
 > Plain-text versions of these instructions are included in the `StemSeparator` folder: **unyo-memo.txt** (Japanese) and **OPERATION_MEMO_EN.txt** (English) — both open cleanly in Windows Notepad.
 
+## Download
+
+Downloads are on this repository's **Releases** page:
+https://github.com/anko65126/stem-separator/releases
+
+1. Open the Releases page and open **v1.0.0**.
+2. In the **Assets** list (near the bottom of the release), click a file name to download it.
+3. The files you need depend on the package (see "Which package to download" below for how to choose):
+   - **CPU package:** download the single `StemSeparator-CPU-FULL.zip` and unzip it — done.
+   - **GPU package:** the ZIP is split into two parts. Download **all three** files — `StemSeparator-GPU-FULL.zip.001`, `StemSeparator-GPU-FULL.zip.002` and `join-gpu-zip.bat` — into the **same folder**, then double-click `join-gpu-zip.bat`. A joined `StemSeparator-GPU-FULL.zip` appears; unzip that. (Manual join: `copy /b StemSeparator-GPU-FULL.zip.001+StemSeparator-GPU-FULL.zip.002 StemSeparator-GPU-FULL.zip`)
+4. Once unzipped, install as described below: put the `StemSeparator` folder into AviUtl's script folder.
+
 ## Features
 
 - Default 2-split: `vocals.mp3` + `no_vocals.mp3`, generated from the same source with matched length
@@ -44,7 +56,7 @@ only difference is the PyTorch build bundled inside, that is,
 
 Installation is four steps.
 
-1. Download the ZIP for your PC from the two packages above: `StemSeparator-CPU.zip` or `StemSeparator-GPU.zip`.
+1. Download the package for your PC, following the Download section above.
 2. Unzip it. You get a folder named `StemSeparator-CPU` (or `StemSeparator-GPU`); inside it is a folder named `StemSeparator`.
 3. Put that inner `StemSeparator` folder, as-is, into **AviUtl's script folder** (the `script` folder next to `aviutl.exe`).
 4. Restart AviUtl. If "StemSeparator" appears in the custom-object list, installation is complete. (It also appears in the animation-effect list — that is the "+" menu version, `StemSeparator.anm`.)

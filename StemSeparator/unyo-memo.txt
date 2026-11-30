@@ -21,6 +21,17 @@ MP3に分けるツールです。AviUtl用の配置ファイル（.exo）も一�
   その代わり分離が速い（1曲 数分程度）。
 ・迷ったらCPU版。NVIDIA製GPUが無いなら必ずCPU版。
 
+【ダウンロード】
+
+ダウンロードは GitHub のリリースページから：
+https://github.com/anko65126/stem-separator/releases
+v1.0.0 を開き、Assets の一覧でファイル名をクリックすると落ちる。
+CPU版は StemSeparator-CPU-FULL.zip の1つだけ。GPU版は
+StemSeparator-GPU-FULL.zip.001 と .002 と join-gpu-zip.bat の
+3つを同じフォルダに落とし、join-gpu-zip.bat をダブルクリック
+すると結合済みZIPができるので、それを解凍する。
+
+
 【導入 ― AviUtl の script フォルダへ】
 
 1. CPU版（StemSeparator-CPU.zip）かGPU版（StemSeparator-GPU.zip）の

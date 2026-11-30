@@ -22,6 +22,17 @@ same output quality; only the bundled PyTorch build differs.
   and separation is fast (a few minutes per song).
 - Not sure -> take the CPU package.
 
+[Download]
+
+Downloads are on the GitHub Releases page:
+https://github.com/anko65126/stem-separator/releases
+Open v1.0.0 and click a file name in the Assets list to download it.
+CPU: just the single StemSeparator-CPU-FULL.zip. GPU: download
+StemSeparator-GPU-FULL.zip.001, .002 AND join-gpu-zip.bat into the
+SAME folder, double-click join-gpu-zip.bat, then unzip the joined
+StemSeparator-GPU-FULL.zip.
+
+
 [Installation - into AviUtl's script folder]
 
 1. Download the package that fits your PC: StemSeparator-CPU.zip
