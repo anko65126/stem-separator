@@ -295,6 +295,26 @@ def do_job(job_id, source_path, original_name):
             if proc.returncode == 0 and karaoke_wav.exists():
                 add_output("karaoke", karaoke_wav)
 
+        # The original song, downloadable next to the stems - the same
+        # rule as the app / CLI, whose <song>_stems folder also gets a
+        # copy of the input file under its original name.
+        try:
+            orig_dest = result_dir / safe_filename(original_name)
+            if not orig_dest.exists():
+                shutil.copyfile(source_path, orig_dest)
+            outputs.append({
+                "stem": "original",
+                "label": "元音源（オリジナル）",
+                "files": [{
+                    "format": orig_dest.suffix.lstrip(".").lower() or "audio",
+                    "filename": orig_dest.name,
+                    "url": f"/download/{job_id}/{orig_dest.name}",
+                    "size": orig_dest.stat().st_size,
+                }],
+            })
+        except Exception:
+            pass  # the original is a bonus; never fail the job over it
+
         set_job(job_id, status="done", message="完了しました。",
                 outputs=outputs)
     except subprocess.TimeoutExpired:

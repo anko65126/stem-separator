@@ -163,17 +163,19 @@ runtime wins. To go back to your manual install, delete
    - `no_vocals.mp3` — everything else (accompaniment)
    - `<song name>_stems.exo` — the AviUtl layout file
    - WAV versions as well, for exact alignment (see the note below)
+   - `AviUtl用メモ.txt` — a short note (in Japanese) listing what each file is
+   - the original song file itself — a copy under its original name, so everything for one song lives in this single folder
 
 ### Changing the split (settings)
 
 In the app's settings tab ("トラック振り分け" / track assignment), you choose which output track each of Demucs' four stems (vocals / drums / bass / other) goes into. Stems assigned to the same track are mixed into a single MP3.
 
-| Preset | Output |
+| Preset (number in the AviUtl scripts) | Output |
 |---|---|
-| Vocals / rest (2-split) — default | vocals / everything else |
-| Per instrument (4-split) | vocals / drums / bass / other |
-| Karaoke + vocals | karaoke (no vocals) / vocals |
-| Drums only / rest | drums / everything else |
+| 0 — Vocals / rest (2-split), default | vocals / everything else |
+| 1 — Per instrument (4-split) | vocals / drums / bass / other |
+| 2 — Karaoke + vocals | karaoke (no vocals) / vocals |
+| 3 — Drums only / rest | drums / everything else |
 
 Settings are saved to `backend/settings.json` (the canonical copy; the `settings.json` next to the Lua script is a reference copy), which you may also edit directly in Notepad (then use "reload settings.json" in the app).
 
@@ -361,17 +363,19 @@ AviUtl用の配置ファイル（.exo）も一緒に出るので、タイムラ�
    - `no_vocals.mp3` ＝ それ以外（伴奏）だけ
    - `<曲名>_stems.exo` ＝ AviUtl配置ファイル
    - ズレ防止用のWAV版も一緒に出ます（下の注意参照）
+   - `AviUtl用メモ.txt` ＝ 各ファイルの役割を書いたメモ
+   - 元の曲ファイルそのもの ＝ 元の名前のままのコピー（1曲分がこのフォルダに全部そろいます）
 
 ### 分け方を変える（設定）
 
 アプリの「設定（トラック振り分け）」タブで、Demucsの4パート（ボーカル／ドラム／ベース／その他）をどの出力トラックに入れるか変更できます。同じトラックに入れたパートは混ざって1つのMP3になります。
 
-| プリセット | 出力 |
+| プリセット（AviUtlスクリプトでの番号） | 出力 |
 |---|---|
-| ボーカル/それ以外（2分割）※デフォルト | vocals / それ以外 |
-| 楽器ごと（4分割） | ボーカル／ドラム／ベース／その他 |
-| カラオケ+ボーカル | カラオケ（ボーカルなし）／ボーカル |
-| ドラムだけ/残り | ドラム／残り全部 |
+| 0：ボーカル/それ以外（2分割）※デフォルト | vocals / それ以外 |
+| 1：楽器ごと（4分割） | ボーカル／ドラム／ベース／その他 |
+| 2：カラオケ+ボーカル | カラオケ（ボーカルなし）／ボーカル |
+| 3：ドラムだけ/残り | ドラム／残り全部 |
 
 設定は `backend/settings.json` に保存されます（正本。Luaスクリプトと同じ階層の `settings.json` は参照用コピーです）。メモ帳で直接編集しても構いません（編集後はアプリで「settings.jsonを読み直す」）。
 

@@ -165,6 +165,10 @@ behaviour are identical to the custom-object version.
      <song name>_stems.exo = AviUtl layout file
      WAV versions are also included (use them if MP3 head
      alignment matters).
+     A memo file (AviUtl memo, in Japanese) listing what
+     each file is, and a copy of the original song file
+     itself, under its original name - so everything for
+     one song lives in this single folder.
 
 
 [Changing the split - settings]
@@ -173,11 +177,12 @@ behaviour are identical to the custom-object version.
 - Decide which output track each of Demucs' four stems
   (vocals / drums / bass / other) goes into. Stems on the same
   track are mixed into a single MP3.
-- Presets:
-    Vocals / rest (2-split) ... default
-    Per instrument (4-split)
-    Karaoke + vocals
-    Drums only / rest
+- Presets (the numbers are the Preset slider values in the
+  AviUtl scripts):
+    0: Vocals / rest (2-split) ... default
+    1: Per instrument (4-split)
+    2: Karaoke + vocals
+    3: Drums only / rest
 - Settings are saved to backend\settings.json (the canonical
   copy; the settings.json next to the Lua script is a reference
   copy). You may edit it directly in Notepad; afterwards press

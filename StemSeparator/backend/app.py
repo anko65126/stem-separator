@@ -28,7 +28,8 @@ AviUtl でそのままタイムラインに並べられる形で書き出す
     ffmpeg 変換で全ステムの形式を統一する。
 
   共通: 出力フォルダは元ファイルの隣に「<曲名>_stems」を作り、
-  フォルダ内に AviUtl用メモ.txt (各ファイルの役割と長さ) を出す。
+  フォルダ内に AviUtl用メモ.txt (各ファイルの役割と長さ) と
+  元音源のコピー (元のファイル名のまま) を出す。
   ネイティブプラグイン (.auf/.aui) は作らない。.exo 経由が現実解。
 
 設計:
@@ -573,6 +574,64 @@ def stem_output_path(output_dir, stem):
     return Path(output_dir) / f"{stem}.wav"
 
 
+def _files_identical(path_a, path_b):
+    """True when both files exist and have identical contents."""
+    try:
+        a, b = Path(path_a), Path(path_b)
+        if a.stat().st_size != b.stat().st_size:
+            return False
+        with a.open("rb") as fa, b.open("rb") as fb:
+            while True:
+                chunk_a = fa.read(1024 * 256)
+                chunk_b = fb.read(1024 * 256)
+                if chunk_a != chunk_b:
+                    return False
+                if not chunk_a:
+                    return True
+    except OSError:
+        return False
+
+
+def copy_original_into_output(source_path, output_dir):
+    """Copy the original song into the output folder, next to the stems.
+
+    Everything for one song then lives in the single <曲名>_stems
+    folder: separated tracks, .exo, memo, and the original itself.
+    Keeps the original file name. If a file with that name is already
+    in the output folder: identical content -> reuse it as-is;
+    different content -> fall back to <曲名>_original<拡張子>
+    (then _original2, _original3, ...). If the source already lives
+    in the output folder, nothing is copied. Returns the Path of the
+    original inside output_dir, or None when the copy failed.
+    """
+    source = Path(source_path)
+    output_dir = Path(output_dir)
+    dest = output_dir / source.name
+    try:
+        if dest.exists() and source.resolve() == dest.resolve():
+            return dest
+    except OSError:
+        pass
+    if dest.exists():
+        if _files_identical(source, dest):
+            return dest
+        n = 1
+        while True:
+            suffix = "_original" if n == 1 else f"_original{n}"
+            candidate = output_dir / f"{source.stem}{suffix}{source.suffix}"
+            if not candidate.exists():
+                dest = candidate
+                break
+            if _files_identical(source, candidate):
+                return candidate
+            n += 1
+    try:
+        shutil.copyfile(source, dest)
+    except OSError:
+        return None
+    return dest
+
+
 def format_duration(seconds):
     if seconds is None:
         return "不明"
@@ -594,7 +653,7 @@ def wav_duration_seconds(path):
 
 
 def write_aviutl_memo(output_dir, source_path, outputs, sample_rate,
-                      duration_seconds):
+                      duration_seconds, original_copy=None):
     """AviUtl用メモ.txt - what each file is, and how to use them."""
     lines = [
         "AviUtl 用メモ",
@@ -614,6 +673,8 @@ def write_aviutl_memo(output_dir, source_path, outputs, sample_rate,
     ]
     for stem, path in outputs:
         lines.append(f"  {path.name:<14} … {STEM_LABELS.get(stem, stem)}")
+    if original_copy is not None:
+        lines.append(f"  {Path(original_copy).name:<14} … 元音源のコピー")
     lines += [
         "",
         "※ 自分の音源／許可のある音源の私的利用専用です。",
@@ -753,8 +814,11 @@ def run_separation(source_path, output_dir, selected_stems,
     duration = None
     if outputs:
         duration = wav_duration_seconds(outputs[0][1])
+    original_copy = copy_original_into_output(source, output_dir)
+    if original_copy is not None:
+        log(f"元音源のコピーを出力フォルダに入れました: {original_copy.name}")
     memo = write_aviutl_memo(output_dir, source, outputs, sample_rate,
-                             duration)
+                             duration, original_copy=original_copy)
     log(f"メモを作成しました: {memo.name}")
 
     shutil.rmtree(work_dir, ignore_errors=True)
@@ -764,7 +828,7 @@ def run_separation(source_path, output_dir, selected_stems,
 
 def write_aviutl_memo_two_stem(output_dir, source_path, outputs,
                                exo_path, duration_seconds,
-                               include_wav):
+                               include_wav, original_copy=None):
     """AviUtl用メモ.txt for the default 2-stem MP3 + .exo mode."""
     lines = [
         "AviUtl 用メモ（2分割 MP3 + .exo）",
@@ -796,6 +860,8 @@ def write_aviutl_memo_two_stem(output_dir, source_path, outputs,
     ]
     for stem, path in outputs:
         lines.append(f"  {path.name:<28} … {STEM_LABELS.get(stem, stem)}")
+    if original_copy is not None:
+        lines.append(f"  {Path(original_copy).name:<28} … 元音源のコピー")
     lines += ["", "※ 自分の音源／許可のある音源の私的利用専用です。"]
     memo_path = Path(output_dir) / "AviUtl用メモ.txt"
     memo_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -876,8 +942,12 @@ def run_two_stem_separation(source_path, output_dir,
     log(f"AviUtl 配置ファイルを作成しました: {exo_path.name}")
     progress(0.95)
 
+    original_copy = copy_original_into_output(source, output_dir)
+    if original_copy is not None:
+        log(f"元音源のコピーを出力フォルダに入れました: {original_copy.name}")
     memo = write_aviutl_memo_two_stem(output_dir, source, outputs,
-                                      exo_path, duration, include_wav)
+                                      exo_path, duration, include_wav,
+                                      original_copy=original_copy)
     log(f"メモを作成しました: {memo.name}")
     shutil.rmtree(work_dir, ignore_errors=True)
     progress(1.0)
@@ -885,7 +955,8 @@ def run_two_stem_separation(source_path, output_dir,
 
 
 def write_aviutl_memo_configured(output_dir, source_path, outputs,
-                                 exo_path, duration_seconds, settings):
+                                 exo_path, duration_seconds, settings,
+                                 original_copy=None):
     lines = [
         "AviUtl 用メモ（設定どおりのトラック分割 + .exo）",
         "=" * 40,
@@ -915,6 +986,8 @@ def write_aviutl_memo_configured(output_dir, source_path, outputs,
     ]
     for stem, path in outputs:
         lines.append(f"  {path.name} … {stem}")
+    if original_copy is not None:
+        lines.append(f"  {Path(original_copy).name} … 元音源のコピー")
     lines += ["", "※ 自分の音源／許可のある音源の私的利用専用です。"]
     memo_path = Path(output_dir) / "AviUtl用メモ.txt"
     memo_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -994,8 +1067,12 @@ def run_configured_separation(source_path, output_dir, settings,
                          fps=settings["fps"])
     log(f"AviUtl 配置ファイルを作成しました: {exo_path.name}"
         f"（{len(media_for_exo)}トラック）")
+    original_copy = copy_original_into_output(source, output_dir)
+    if original_copy is not None:
+        log(f"元音源のコピーを出力フォルダに入れました: {original_copy.name}")
     memo = write_aviutl_memo_configured(output_dir, source, outputs,
-                                        exo_path, duration, settings)
+                                        exo_path, duration, settings,
+                                        original_copy=original_copy)
     log(f"メモを作成しました: {memo.name}")
     shutil.rmtree(work_dir, ignore_errors=True)
     progress(1.0)
@@ -1180,6 +1257,26 @@ def self_test():
         text = memo.read_text(encoding="utf-8")
         check("AviUtl用メモ.txt", memo.exists() and "vocals.wav" in text
               and "1:35" in text and "48000Hz" in text, str(memo))
+
+    # Original-song copy into the output folder
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        src_song = td / "テスト曲.mp3"
+        src_song.write_bytes(b"original-bytes")
+        out = td / "テスト曲_stems"
+        out.mkdir()
+        copied = copy_original_into_output(src_song, out)
+        check("元音源コピー: 元の名前で入る",
+              copied == out / "テスト曲.mp3"
+              and copied.read_bytes() == b"original-bytes")
+        again = copy_original_into_output(src_song, out)
+        check("元音源コピー: 同一ファイルは再コピーしない",
+              again == out / "テスト曲.mp3")
+        (out / "テスト曲.mp3").write_bytes(b"different-bytes")
+        suffixed = copy_original_into_output(src_song, out)
+        check("元音源コピー: 別内容の同名は _original 付き",
+              suffixed == out / "テスト曲_original.mp3"
+              and suffixed.read_bytes() == b"original-bytes")
 
     print("=== セルフテスト終了:", "全て OK ===" if ok else "一部 NG ===")
     return 0
