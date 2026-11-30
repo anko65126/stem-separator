@@ -44,16 +44,20 @@ BASE_DIR = Path(__file__).resolve().parent
 
 # Portable runtime: keep the Demucs model weights inside the package.
 # Same rule as app.py - when backend/runtime/python/python.exe exists,
-# TORCH_HOME points at backend/runtime/torch_home (unless already set),
-# so the htdemucs weights travel with the folder.
+# TORCH_HOME and HF_HOME point inside backend/runtime (unless already
+# set), so the htdemucs weights travel with the folder. demucs 4.1
+# fetches them via huggingface_hub, so HF_HOME is the critical one.
 _PORTABLE_RUNTIME_DIR = BASE_DIR / "runtime"
 if (_PORTABLE_RUNTIME_DIR / "python" / "python.exe").is_file():
-    _TORCH_HOME_DIR = _PORTABLE_RUNTIME_DIR / "torch_home"
-    try:
-        _TORCH_HOME_DIR.mkdir(parents=True, exist_ok=True)
-        os.environ.setdefault("TORCH_HOME", str(_TORCH_HOME_DIR))
-    except OSError:
-        pass
+    for _var, _sub in (("TORCH_HOME", "torch_home"),
+                       ("HF_HOME", "hf_home")):
+        _cache_dir = _PORTABLE_RUNTIME_DIR / _sub
+        try:
+            _cache_dir.mkdir(parents=True, exist_ok=True)
+            os.environ.setdefault(_var, str(_cache_dir))
+        except OSError:
+            pass
+    os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS", "1")
 
 # 配布レイアウトでは本体は backend/ にあり、inbox/ と jobs/ は
 # 1つ上の StemSeparator フォルダ直下が置き場所。それ以外の配置

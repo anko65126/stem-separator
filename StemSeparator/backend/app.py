@@ -59,20 +59,30 @@ BASE_DIR = Path(__file__).resolve().parent
 # Portable runtime: keep the Demucs model weights inside the package
 # ---------------------------------------------------------------------------
 # When the bundled portable runtime (created by setup-runtime.ps1) is
-# present next to this file, point TORCH_HOME at
-# backend/runtime/torch_home so the htdemucs weights live inside this
-# folder. That makes the package fully self-contained: no model
-# download on first use and nothing written to the user profile.
-# Demucs runs as a subprocess (sys.executable -m demucs) and inherits
-# this environment. An explicitly set TORCH_HOME always wins.
+# present next to this file, point the model caches at folders inside
+# backend/runtime so the htdemucs weights live inside this package:
+#   TORCH_HOME -> backend/runtime/torch_home  (torch.hub downloads)
+#   HF_HOME    -> backend/runtime/hf_home     (huggingface_hub -
+#                 demucs 4.1 fetches the HTDemucs weights from the
+#                 Hugging Face hub, NOT from TORCH_HOME, so this is
+#                 the one that actually matters)
+# That makes the package fully self-contained: no model download on
+# first use and nothing written to the user profile. Demucs runs as
+# a subprocess (sys.executable -m demucs) and inherits this
+# environment. Explicitly set variables always win.
+# HF_HUB_DISABLE_SYMLINKS keeps downloaded weights as real files
+# instead of symlinks, so the cache survives being zipped / copied.
 _PORTABLE_RUNTIME_DIR = BASE_DIR / "runtime"
 if (_PORTABLE_RUNTIME_DIR / "python" / "python.exe").is_file():
-    _TORCH_HOME_DIR = _PORTABLE_RUNTIME_DIR / "torch_home"
-    try:
-        _TORCH_HOME_DIR.mkdir(parents=True, exist_ok=True)
-        os.environ.setdefault("TORCH_HOME", str(_TORCH_HOME_DIR))
-    except OSError:
-        pass
+    for _var, _sub in (("TORCH_HOME", "torch_home"),
+                       ("HF_HOME", "hf_home")):
+        _cache_dir = _PORTABLE_RUNTIME_DIR / _sub
+        try:
+            _cache_dir.mkdir(parents=True, exist_ok=True)
+            os.environ.setdefault(_var, str(_cache_dir))
+        except OSError:
+            pass
+    os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS", "1")
 
 ALLOWED_EXTS = {".mp3", ".wav", ".m4a", ".flac"}
 STEMS = ("vocals", "drums", "bass", "other")
