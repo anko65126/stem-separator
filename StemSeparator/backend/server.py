@@ -41,6 +41,20 @@ from pathlib import Path
 from urllib.parse import urlparse, unquote, quote
 
 BASE_DIR = Path(__file__).resolve().parent
+
+# Portable runtime: keep the Demucs model weights inside the package.
+# Same rule as app.py - when backend/runtime/python/python.exe exists,
+# TORCH_HOME points at backend/runtime/torch_home (unless already set),
+# so the htdemucs weights travel with the folder.
+_PORTABLE_RUNTIME_DIR = BASE_DIR / "runtime"
+if (_PORTABLE_RUNTIME_DIR / "python" / "python.exe").is_file():
+    _TORCH_HOME_DIR = _PORTABLE_RUNTIME_DIR / "torch_home"
+    try:
+        _TORCH_HOME_DIR.mkdir(parents=True, exist_ok=True)
+        os.environ.setdefault("TORCH_HOME", str(_TORCH_HOME_DIR))
+    except OSError:
+        pass
+
 # 配布レイアウトでは本体は backend/ にあり、inbox/ と jobs/ は
 # 1つ上の StemSeparator フォルダ直下が置き場所。それ以外の配置
 # (backend/ でない場所に置かれた場合) では従来どおり同フォルダ。

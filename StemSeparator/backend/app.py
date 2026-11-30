@@ -55,6 +55,25 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 
+# ---------------------------------------------------------------------------
+# Portable runtime: keep the Demucs model weights inside the package
+# ---------------------------------------------------------------------------
+# When the bundled portable runtime (created by setup-runtime.ps1) is
+# present next to this file, point TORCH_HOME at
+# backend/runtime/torch_home so the htdemucs weights live inside this
+# folder. That makes the package fully self-contained: no model
+# download on first use and nothing written to the user profile.
+# Demucs runs as a subprocess (sys.executable -m demucs) and inherits
+# this environment. An explicitly set TORCH_HOME always wins.
+_PORTABLE_RUNTIME_DIR = BASE_DIR / "runtime"
+if (_PORTABLE_RUNTIME_DIR / "python" / "python.exe").is_file():
+    _TORCH_HOME_DIR = _PORTABLE_RUNTIME_DIR / "torch_home"
+    try:
+        _TORCH_HOME_DIR.mkdir(parents=True, exist_ok=True)
+        os.environ.setdefault("TORCH_HOME", str(_TORCH_HOME_DIR))
+    except OSError:
+        pass
+
 ALLOWED_EXTS = {".mp3", ".wav", ".m4a", ".flac"}
 STEMS = ("vocals", "drums", "bass", "other")
 ALL_OUTPUTS = STEMS + ("karaoke",)
