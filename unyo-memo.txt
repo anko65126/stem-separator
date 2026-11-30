@@ -12,14 +12,13 @@ MP3に分けるツールです。AviUtl用の配置ファイル（.exo）も一�
 
 【CPU版とGPU版の選び方】
 
-配布は2パッケージある。どちらも同じツールで、機能も出力の質も同じ。
-違うのは初回の自動セットアップで入るPyTorchの版だけ。
+配布は全部入りの2パッケージある。どちらも同じツールで、機能も
+出力の質も同じ。違うのは同梱されているPyTorchの版だけ。
 
 ・CPU版（StemSeparator-CPU）：どのWindows PCでも動く。
-  セットアップは数百MBと軽いが、分離は遅い（1曲 数十分〜）。
+  ただし分離は遅い（1曲 数十分〜）。
 ・GPU版（StemSeparator-GPU）：NVIDIA製GPUが必須。
-  セットアップで数GBダウンロードする代わりに、分離が速い
-  （1曲 数分程度）。GPUが無いPCではセットアップが止まる。
+  その代わり分離が速い（1曲 数分程度）。
 ・迷ったらCPU版。NVIDIA製GPUが無いなら必ずCPU版。
 
 【導入 ― AviUtl の script フォルダへ】
@@ -35,59 +34,25 @@ MP3に分けるツールです。AviUtl用の配置ファイル（.exo）も一�
    （アニメーション効果の一覧にも同名で出る。そちらが下記の
    「＋」メニュー版。）
 
-※ 初めて使うときは、下の【最初の準備 ― 自動セットアップ】が
-   1回だけ自動で走ります（ネット接続が必要です）。
-   分離モデルは初回実行時に自動でダウンロードされます。
+※ 配布ZIPは全部入りなので、セットアップ作業は不要。
+   モデルも同梱済みで、初回ダウンロードもない。
 ※ Luaスクリプトは AviUtl 実機での動作検証が未実施です
    （公開仕様のパラメータコメント形式には準拠）。
 
 
-【最初の準備 ― 自動セットアップ（1回だけ）】
+【セットアップは不要 ― 全部入りZIP】
 
-Python・Demucs・ffmpeg を自分で入れる必要はない。
-初めて分離を実行したとき（AviUtlから、または backend\start-app.bat
-から）、ランタイムがまだ無ければ自動セットアップが始まる。
-自分で始めたいときは、StemSeparator フォルダの setup.bat を
-ダブルクリックしてもよい。
+配布ZIPは全部入り。解凍した時点で、必要な部品（ポータブル版
+Python＋Demucs＋PyTorch＋ffmpeg）と分離モデルが
+backend\runtime\ に全部入っている。インストールも初回
+ダウンロードも不要で、オフラインでも動く。フォルダごと
+別のPCへ移してもそのまま使える。
 
-・ポータブルなランタイムを backend\runtime\ の中へダウンロードする
-  （ポータブル版Python＋Demucs＋PyTorch（パッケージに合う版：CPU版またはGPU／CUDA版）＋ffmpeg）。
-  管理者権限は不要、PC全体へのインストールはしない。
-・この1回だけネット接続が必要。合計で数百MBあり、回線によっては
-  10〜30分程度かかる（目安）。
-・終わると backend\runtime\SETUP_DONE.txt ができる。以後は
-  フォルダの中だけで動作し、フォルダごと別のPCへ移しても使える。
-・Demucsのモデル（約80MB）は、初回の分離実行時に別途自動で
-  ダウンロードされる。それが終わればオフラインでも使える。
-・失敗したら、ネット接続を確認して setup.bat をもう一度実行する。
-  済んだ分は飛ばされる。詳細は backend\runtime\setup.log。
-・入るPyTorchの版はパッケージで決まる（backend\VARIANT.txt）。
-  GPU版はセットアップ時にNVIDIA製GPUの有無を確認し、無ければ
-  説明を表示して止まる。その場合はCPU版を使うこと。
-  （手動インストールと両方ある場合はポータブル側が優先される。
-  手動側に戻すには backend\runtime\ を消す）。
-
-
-【上級者向け ― 手動インストール（自動セットアップの代替）】
-
-1. Python 3 を入れる
-https://www.python.org/ からダウンロードしてインストール。
-最初の画面で「Add python.exe to PATH」に必ずチェックを入れる。
-
-2. ffmpeg を入れる
-コマンドプロンプトで次を入力し、終わったら開き直す。
-winget install Gyan.FFmpeg
-
-3. Demucs を入れる
-NVIDIA製GPUがある場合は、先にGPU版PyTorchを入れると速い。
-pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu121
-pip install demucs
-GPU確認（True ならGPU使用、False ならCPU動作で遅い）：
-python -c "import torch; print(torch.cuda.is_available())"
-GPUが無い場合は pip install demucs だけでよい。
-
-※ 初回実行時は Demucs のモデルが自動でダウンロードされるため、
-初回だけ余分に時間がかかる。
+（ランタイム同梱のないソース版の場合のみ：初回に自動
+セットアップが部品をダウンロードする。手動開始は setup.bat。
+手動インストールは Python 3（PATHにチェック）→
+winget install Gyan.FFmpeg → pip install demucs の順。
+GPU版torchは cu121 の index-url から入れる。）
 
 
 【使い方 ― AviUtlから】
@@ -95,8 +60,6 @@ GPUが無い場合は pip install demucs だけでよい。
 1. タイムラインで StemSeparator オブジェクトを置く。
 2. ダイアログで入力MP3とプリセットを選び、「分離を実行する」に
    チェックを入れる。
-   ※ 一番最初の実行では、分離の代わりに自動セットアップの画面が
-   開く。終わったらもう一度チェックを入れること。
 3. 分離そのものはLuaではなく外部プログラム（backend\split.py）が
    バックグラウンドで行うので、AviUtlは固まらない。
 4. 完了後、生成された .exo をタイムラインへドラッグすると、
@@ -111,7 +74,7 @@ GPUが無い場合は pip install demucs だけでよい。
 【使い方 ― AviUtlの「＋」メニューから（アニメーション効果版）】
 
 StemSeparator.anm は、同じランチャをアニメーション効果として
-使う版です。出力も、初回自動セットアップやロックファイルの
+使う版です。出力も、ロックファイルの
 扱いも、カスタムオブジェクト版と同じです。
 
 ・出し方（どちらか）：
@@ -136,20 +99,18 @@ StemSeparator.anm は、同じランチャをアニメーション効果とし�
   フォルダができるのが完了の合図。
 
 
-【使い方 ― アプリ版／ブラウザ版】
+【使い方 ― アプリ版／ブラウザ版／コマンド版】
 
-1. backend\start-app.bat をダブルクリックしてアプリを起動する。
-（ブラウザ版は backend\start.bat → http://127.0.0.1:8766/ ）
-2. 曲のファイル（mp3 / wav / m4a / flac）を選ぶ。
-3. モードは既定のまま「分離を開始」を押す。
-4. 完了すると、元の曲の隣に ＜曲名＞_stems フォルダができる。
-vocals.mp3 ＝ ボーカルだけ
-no_vocals.mp3 ＝ それ以外（伴奏）だけ
-＜曲名＞_stems.exo ＝ AviUtl配置ファイル
-WAV版も一緒に出る（MP3の頭ズレが気になる場合用）。
-AviUtl用メモ.txt ＝ 各ファイルの役割メモ。
-元の曲ファイルのコピーも、元の名前のままで入る。
-（1曲分がこのフォルダに全部そろう。）
+・アプリ版：backend\start-app.bat をダブルクリック。
+・ブラウザ版：backend\start.bat をダブルクリック
+  （http://127.0.0.1:8766/ が開く）。
+・コマンド版：python backend\split.py 曲.mp3 --preset four_split
+曲（mp3 / wav / m4a / flac）を選んで分離を開始すると、元の曲の
+隣に ＜曲名＞_stems フォルダができる：
+vocals.mp3＝ボーカルだけ／no_vocals.mp3＝それ以外（伴奏）だけ／
+＜曲名＞_stems.exo＝AviUtl配置ファイル／WAV版（MP3の頭ズレ対策用）／
+AviUtl用メモ.txt＝各ファイルの役割メモ／元の曲ファイルのコピー
+（元の名前のまま。1曲分がこのフォルダに全部そろう）。
 
 
 【分け方を変える ― 設定】
@@ -165,8 +126,6 @@ AviUtl用メモ.txt ＝ 各ファイルの役割メモ。
 ・設定は backend\settings.json に保存される（正本。StemSeparator直下の
 settings.json は参照用コピー）。メモ帳で直接編集してもよい。
 編集したらアプリで「settings.jsonを読み直す」を押す。
-・コマンド実行もできる：
-python backend\split.py 曲.mp3 --preset four_split
 
 
 【AviUtlでの使い方（結果の配置）】
@@ -174,8 +133,7 @@ python backend\split.py 曲.mp3 --preset four_split
 1. AviUtlで編集中のプロジェクトを開く。
 2. ＜曲名＞_stems.exo をタイムラインへドラッグする。
 3. ボーカルと伴奏が別レイヤー・同じ開始位置に並ぶ。
-4. 元の曲はミュートする（二重に鳴るため）。
-5. レイヤーごとに音量を調整して使う。
+4. レイヤーごとに音量を調整して使う。
 頭がわずかにずれる場合は、同梱のWAV版を使うと正確に合う。
 
 
@@ -188,9 +146,11 @@ CPUのみ：1曲 数十分〜それ以上
 【困ったとき】
 
 ・「demucs が見つかりません」「ffmpeg が見つかりません」
-→ StemSeparator フォルダの setup.bat を実行する（自動セットアップ）。
-手動インストールで使っている場合は、それぞれ pip install demucs /
-winget install Gyan.FFmpeg を実行し、ツールを開き直す。
+→ 配布ZIPは全部入りなので、まず解凍が壊れていないか確認し、
+フォルダごと入れ直す。ソース版の場合は setup.bat を実行する
+（自動セットアップ）。手動インストールで使っている場合は、
+それぞれ pip install demucs / winget install Gyan.FFmpeg を
+実行し、ツールを開き直す。
 ・遅すぎる
 → GPU確認コマンドが True か見る。False ならGPU版torchを入れ直す。
 ・分離に失敗する
@@ -205,10 +165,16 @@ AviUtlを再起動する。
 【注意事項】
 
 ・自分の音源、または許可がある音源の、私的利用に限って使うこと。
-・処理は自分のPCの中だけ。曲が外部に送られることはない
-（初回のモデルダウンロードを除く）。
+・処理は自分のPCの中だけ。曲が外部に送られることはない。
 ・公開サーバーに置いて不特定多数に使わせないこと。
 友達とは自宅LANやTailscaleなど閉じた範囲で。
+
+
+【お問い合わせ】
+
+このツールは炊飯ジャーのXで公開予定。バグ報告・連絡は
+炊飯ジャー（ご飯戦隊 炊飯ジャー、@suihanzya12）のXのDMへ。
+https://x.com/suihanzya12
 
 
 【公開する人向け ― GitHubへの出し方】

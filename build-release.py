@@ -18,10 +18,11 @@ Each ZIP unzips to a single top folder named after the package:
             ...              into AviUtl's script folder
 
 The two packages are identical except for backend/VARIANT.txt
-("cpu" or "gpu"), which tells the first-run auto setup
-(backend/setup-runtime.ps1) which PyTorch build to install:
-CPU build (light, works anywhere) or CUDA build (fast, needs an
-NVIDIA GPU). Features and output quality are exactly the same.
+("cpu" or "gpu"), which records which PyTorch build the package
+uses (equally, which build the fallback auto setup in
+backend/setup-runtime.ps1 would install): CPU build (light, works
+anywhere) or CUDA build (fast, needs an NVIDIA GPU). Features and
+output quality are exactly the same.
 
 Excluded from the packages: .git, dist/ itself, the per-machine
 portable runtime (backend/runtime/), the launcher lock file,
@@ -45,9 +46,10 @@ VARIANTS = {
         "title_ja": "CPU package - dono Windows PC demo ugokimasu",
         "lines_en": [
             "This is the CPU package of StemSeparator.",
-            "The first-run auto setup installs the CPU build of PyTorch:",
-            "light (several hundred MB in total) and works on any PC,",
-            "but separation is slow (tens of minutes per song).",
+            "Everything needed is bundled in the ZIP (runtime and",
+            "model included), so there is no setup and no download.",
+            "Separation runs on the CPU: slow (tens of minutes per",
+            "song), but it works on any PC.",
             "If you have an NVIDIA GPU and want speed, download the",
             "GPU package (StemSeparator-GPU) instead.",
         ],
@@ -59,13 +61,11 @@ VARIANTS = {
         "title_ja": "GPU package - NVIDIA-sei GPU hissu, bunri ga kosoku desu",
         "lines_en": [
             "This is the GPU package of StemSeparator.",
-            "An NVIDIA GPU is REQUIRED. The first-run auto setup checks",
-            "for one (nvidia-smi) and stops with an explanation if none",
-            "is found - in that case, download the CPU package",
-            "(StemSeparator-CPU) instead.",
-            "The auto setup installs the CUDA build of PyTorch:",
-            "several GB to download, but separation takes only a few",
-            "minutes per song.",
+            "An NVIDIA GPU is REQUIRED - without one, use the CPU",
+            "package (StemSeparator-CPU) instead.",
+            "Everything needed is bundled in the ZIP (runtime and",
+            "model included), so there is no setup and no download.",
+            "Separation takes only a few minutes per song.",
         ],
         "lines_ja": [],
     },
@@ -74,19 +74,19 @@ VARIANTS = {
 JA_LINES = {
     "cpu": [
         "これは StemSeparator の CPU版パッケージです。",
-        "初回の自動セットアップでは CPU版の PyTorch が入ります。",
-        "合計で数百MBと軽く、どのPCでも動きますが、分離は遅めです",
-        "（1曲あたり数十分〜）。NVIDIA製GPUがあって速くしたい場合は、",
+        "必要な部品はZIPに全部入っているので（ランタイム・モデル同梱）、",
+        "セットアップもダウンロードも不要です。",
+        "分離はCPUで動くため遅めです（1曲あたり数十分〜）が、",
+        "どのPCでも動きます。NVIDIA製GPUがあって速くしたい場合は、",
         "GPU版（StemSeparator-GPU）をダウンロードしてください。",
     ],
     "gpu": [
         "これは StemSeparator の GPU版パッケージです。",
-        "NVIDIA製GPUが必須です。初回の自動セットアップで GPU の",
-        "有無を確認し（nvidia-smi）、無い場合は説明を表示して",
-        "止まります。その場合は CPU版（StemSeparator-CPU）を",
-        "ダウンロードしてください。",
-        "自動セットアップでは CUDA版の PyTorch が入ります。",
-        "ダウンロードは数GBありますが、分離は1曲あたり数分程度です。",
+        "NVIDIA製GPUが必須です。無い場合は CPU版（StemSeparator-CPU）を",
+        "使ってください。",
+        "必要な部品はZIPに全部入っているので（ランタイム・モデル同梱）、",
+        "セットアップもダウンロードも不要です。",
+        "分離は1曲あたり数分程度です。",
     ],
 }
 
@@ -105,9 +105,9 @@ INSTALL_EN = [
     "3. Restart AviUtl. If \"StemSeparator\" appears in the",
     "   custom-object list (and in the animation-effect list),",
     "   installation is complete.",
-    "4. The first time you run a separation, the auto setup runs",
-    "   once (internet required). See README.md inside the",
-    "   StemSeparator folder for details.",
+    "4. No setup is needed - the runtime is already inside the",
+    "   folder. See README.md inside the StemSeparator folder",
+    "   for details.",
 ]
 
 INSTALL_JA = [
@@ -119,9 +119,9 @@ INSTALL_JA = [
     "3. AviUtlを再起動する。カスタムオブジェクトの一覧に",
     "   「StemSeparator」が出てくれば導入完了。",
     "   （アニメーション効果の一覧にも同名で出ます。）",
-    "4. 初めて分離を実行するとき、自動セットアップが1回だけ",
-    "   走る（ネット接続が必要）。詳しくは StemSeparator フォルダ内の",
-    "   README.md を見てください。",
+    "4. セットアップは不要（ランタイムはフォルダに同梱済み）。",
+    "   詳しくは StemSeparator フォルダ内の README.md を",
+    "   見てください。",
 ]
 
 

@@ -1,7 +1,7 @@
 ﻿OPERATION MEMO - StemSeparator (Stem Separator)
 ================================
 
-[What is this?]
+[Overview]
 A tool that splits a song file (mp3, etc.) into two MP3s: vocals only,
 and everything else (the accompaniment). It also writes an AviUtl
 layout file (.exo). The split can be changed per instrument
@@ -13,17 +13,13 @@ it by putting it into AviUtl's script folder.
 
 [CPU or GPU package - which to download]
 
-There are two packages. Same tool, same features, same output
-quality; only the PyTorch build installed by the auto setup
-differs.
+There are two all-in-one packages. Same tool, same features,
+same output quality; only the bundled PyTorch build differs.
 
-- CPU package (StemSeparator-CPU): works on any Windows PC.
-  Setup is light (several hundred MB), but separation is slow
-  (tens of minutes per song).
-- GPU package (StemSeparator-GPU): an NVIDIA GPU is required.
-  Setup downloads several GB, but separation is fast
-  (a few minutes per song). On a PC without an NVIDIA GPU,
-  the setup stops with an explanation.
+- CPU package (StemSeparator-CPU): works on any Windows PC,
+  but separation is slow (tens of minutes per song).
+- GPU package (StemSeparator-GPU): an NVIDIA GPU is required,
+  and separation is fast (a few minutes per song).
 - Not sure -> take the CPU package.
 
 [Installation - into AviUtl's script folder]
@@ -39,68 +35,27 @@ differs.
    (It also appears in the animation-effect list - that is the
    "+" menu version described below.)
 
-Note: on first use, the one-time auto setup below runs once
-(an internet connection is required). The separation model
-downloads automatically on the first separation run.
+Note: the release ZIPs are all-in-one, so no setup is needed.
+The model is bundled too - no first-run download.
 Note: the Lua script has NOT been verified on a real AviUtl
 installation yet (it follows the published AviUtl script
 parameter format).
 
 
-[First-time preparation - automatic setup (one time only)]
+[No setup needed - all-in-one ZIP]
 
-You do NOT need to install Python, Demucs or ffmpeg yourself.
-The first time you run a separation (from AviUtl, or via
-backend\start-app.bat), if the runtime is not there yet, the
-auto setup starts instead. You can also start it yourself by
-double-clicking setup.bat in the StemSeparator folder.
+The release ZIPs are all-in-one: the parts needed (portable
+Python + Demucs + PyTorch + ffmpeg) and the separation model
+are already inside backend\runtime\ when you unzip. Nothing
+to install, nothing to download on first run, and it works
+offline. You can also copy the folder to another PC as-is.
 
-- It downloads a portable runtime into backend\runtime\
-  (portable Python + Demucs + PyTorch (the build matching your
-  package: CPU or GPU/CUDA) + ffmpeg).
-  No administrator rights; nothing is installed system-wide.
-- An internet connection is required for this one download.
-  It is several hundred MB in total and can take roughly
-  10-30 minutes depending on your connection (an estimate).
-- When it finishes, backend\runtime\SETUP_DONE.txt is created.
-  From then on the tool runs entirely from the folder, and it
-  keeps working even if you move the folder to another PC.
-- The Demucs model (~80 MB) downloads separately and
-  automatically on the first separation run. After that,
-  everything works offline.
-- If it fails, check your internet connection and run
-  setup.bat again; finished components are skipped.
-  Details: backend\runtime\setup.log.
-- Which PyTorch build is installed is decided by the package
-  (backend\VARIANT.txt). The GPU package checks for an NVIDIA
-  GPU during setup and stops with an explanation if there is
-  none; use the CPU package in that case.
-  (If a manual install also exists, the portable runtime wins;
-  delete backend\runtime\ to go back to the manual install.)
-
-
-[Advanced - manual install (alternative to the auto setup)]
-
-1. Install Python 3
-   Download from https://www.python.org/ and install.
-   On the first installer screen, be sure to tick
-   "Add python.exe to PATH".
-
-2. Install ffmpeg
-   In Command Prompt, run the line below, then reopen the prompt.
-     winget install Gyan.FFmpeg
-
-3. Install Demucs
-   With an NVIDIA GPU, install the GPU build of PyTorch first
-   for much faster separation.
-     pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu121
-     pip install demucs
-   GPU check (True = GPU is used, False = CPU, which is slow):
-     python -c "import torch; print(torch.cuda.is_available())"
-   Without a GPU, "pip install demucs" alone is enough.
-
-Note: on the first run, Demucs downloads its model automatically,
-so the first separation takes extra time.
+(Only for a source package without the bundled runtime: the
+first run downloads the parts via the automatic setup -
+start it manually with setup.bat. A manual install goes
+Python 3 (tick PATH) -> winget install Gyan.FFmpeg ->
+pip install demucs; the GPU torch build comes from the
+cu121 index.)
 
 
 [Usage - from AviUtl]
@@ -108,8 +63,6 @@ so the first separation takes extra time.
 1. Place a StemSeparator object on the timeline.
 2. In its dialog, choose the input MP3 and a preset, and tick
    "Run separation now".
-   Note: on the very first run, the auto setup window opens
-   instead of separating. When it finishes, tick it again.
 3. The separation itself is NOT done in Lua; the external program
    (backend\split.py) runs it in the background, so AviUtl does
    not freeze.
@@ -125,8 +78,8 @@ so the first separation takes extra time.
 [Usage - from AviUtl's "+" menu (animation effect version)]
 
 StemSeparator.anm is the same launcher packaged as an animation
-effect. Outputs, the first-run auto setup and the lock-file
-behaviour are identical to the custom-object version.
+effect. Outputs and the lock-file behaviour are identical to
+the custom-object version.
 
 - How to reach it (either way):
   - In a video / image / text object's settings dialog:
@@ -152,23 +105,21 @@ behaviour are identical to the custom-object version.
   the completion signal.
 
 
-[Usage - desktop app / browser version]
+[Usage - desktop app / browser / command line]
 
-1. Double-click backend\start-app.bat to start the desktop app.
-   (Browser version: backend\start.bat -> http://127.0.0.1:8766/ )
-2. Choose a song file (mp3 / wav / m4a / flac).
-3. Leave the mode on the default and press the start button.
-4. When it finishes, a "<song name>_stems" folder appears next to
-   the original file:
-     vocals.mp3          = vocals only
-     no_vocals.mp3       = everything else (accompaniment)
-     <song name>_stems.exo = AviUtl layout file
-     WAV versions are also included (use them if MP3 head
-     alignment matters).
-     A memo file (AviUtl memo, in Japanese) listing what
-     each file is, and a copy of the original song file
-     itself, under its original name - so everything for
-     one song lives in this single folder.
+- Desktop app: double-click backend\start-app.bat.
+- Browser version: double-click backend\start.bat
+  (http://127.0.0.1:8766/ opens).
+- Command line: python backend\split.py song.mp3 --preset four_split
+Choose a song (mp3 / wav / m4a / flac) and start the separation;
+a "<song name>_stems" folder appears next to the original file:
+  vocals.mp3            = vocals only
+  no_vocals.mp3         = everything else (accompaniment)
+  <song name>_stems.exo = AviUtl layout file
+  WAV versions (for exact head alignment), a memo file listing
+  what each file is, and a copy of the original song file
+  itself, under its original name - so everything for one
+  song lives in this single folder.
 
 
 [Changing the split - settings]
@@ -187,8 +138,6 @@ behaviour are identical to the custom-object version.
   copy; the settings.json next to the Lua script is a reference
   copy). You may edit it directly in Notepad; afterwards press
   "reload settings.json" in the app.
-- Command line also works:
-    python backend\split.py song.mp3 --preset four_split
 
 
 [Using the result in AviUtl]
@@ -197,8 +146,7 @@ behaviour are identical to the custom-object version.
 2. Drag <song name>_stems.exo onto the timeline.
 3. Vocals and accompaniment appear on separate layers at the
    same start position.
-4. Mute the original song object (otherwise it plays doubled).
-5. Adjust each layer's volume to taste.
+4. Adjust each layer's volume to taste.
    If the head is slightly off, use the bundled WAV versions
    for exact alignment.
 
@@ -211,9 +159,11 @@ behaviour are identical to the custom-object version.
 [Troubleshooting]
 
 - "demucs not found" / "ffmpeg not found"
-  -> Run setup.bat in the StemSeparator folder (auto setup).
-     If you use a manual install instead, run
-     "pip install demucs" / "winget install Gyan.FFmpeg"
+  -> The release ZIPs are all-in-one, so first check the
+     extraction is intact and re-place the whole folder.
+     For a source package, run setup.bat in the StemSeparator
+     folder (auto setup). If you use a manual install instead,
+     run "pip install demucs" / "winget install Gyan.FFmpeg"
      respectively, then restart the tool.
 - Too slow
   -> Check the GPU check command prints True. If False,
@@ -232,10 +182,17 @@ behaviour are identical to the custom-object version.
 - Use only with your own audio, or audio you have permission
   to use, for private use.
 - All processing happens on your own PC. Your audio is never
-  sent anywhere (except the one-time model download).
+  sent anywhere.
 - Do not host this tool on a public server for unspecified
   users. Share it with friends only inside a closed network
   such as a home LAN or Tailscale.
+
+
+[Contact]
+This tool will be announced on Suihan-ja's X account.
+For bug reports or other contact, please send a DM to
+Suihan-ja (@suihanzya12) on X:
+https://x.com/suihanzya12
 
 
 [For the publisher - putting this on GitHub]
