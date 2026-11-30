@@ -15,7 +15,7 @@ It ships as an **AviUtl script package**: drop the extracted folder into AviUtl'
 ![Workflow](StemSeparator/guide/images/02-flow.png)
 
 > A detailed step-by-step guide (in Japanese) is in [StemSeparator/guide/GUIDE.md](StemSeparator/guide/GUIDE.md).
-> Plain-text versions of these instructions are included in the `StemSeparator` folder: **運用メモ.txt** (Japanese) and **OPERATION_MEMO_EN.txt** (English) — both open cleanly in Windows Notepad.
+> Plain-text versions of these instructions are included in the `StemSeparator` folder: **unyo-memo.txt** (Japanese) and **OPERATION_MEMO_EN.txt** (English) — both open cleanly in Windows Notepad.
 
 ## Features
 
@@ -141,7 +141,7 @@ stem-separator-github/        (this repository; unzip gives you StemSeparator/)
     StemSeparator.obj.lua     AviUtl script entry (launcher)
     README.md                 Same as this file
     OPERATION_MEMO_EN.txt     Operation notes, English plain text (for Notepad)
-    運用メモ.txt               運用方法のテキスト版（メモ帳用・日本語）
+    unyo-memo.txt               運用方法のテキスト版（メモ帳用・日本語）
     settings.json             Reference copy of the split settings
     backend/
       app.py                  Desktop app + core processing
@@ -174,7 +174,7 @@ AviUtl用の配置ファイル（.exo）も一緒に出るので、タイムラ�
 
 ![使い方の流れ](StemSeparator/guide/images/02-flow.png)
 
-> 詳しい手順書は [StemSeparator/guide/GUIDE.md](StemSeparator/guide/GUIDE.md)、テキスト版は `StemSeparator` フォルダ内の **運用メモ.txt**（日本語）と **OPERATION_MEMO_EN.txt**（英語）にあります。どちらもメモ帳で開けます。
+> 詳しい手順書は [StemSeparator/guide/GUIDE.md](StemSeparator/guide/GUIDE.md)、テキスト版は `StemSeparator` フォルダ内の **unyo-memo.txt**（日本語）と **OPERATION_MEMO_EN.txt**（英語）にあります。どちらもメモ帳で開けます。
 
 ## 導入（AviUtl の script フォルダへ）
 
@@ -292,7 +292,7 @@ stem-separator-github/        （このリポジトリ。解凍すると StemSep
   StemSeparator/
     StemSeparator.obj.lua     AviUtl用スクリプト入口（ランチャ）
     README.md                 このファイルと同じ内容
-    運用メモ.txt               運用方法のテキスト版（メモ帳用・日本語）
+    unyo-memo.txt               運用方法のテキスト版（メモ帳用・日本語）
     OPERATION_MEMO_EN.txt     Operation notes (English, plain text for Notepad)
     settings.json             分け方の設定（参照用コピー）
     backend/
